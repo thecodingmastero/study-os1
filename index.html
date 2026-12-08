@@ -1,0 +1,2812 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study OS — Modular Student Command Center</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='55%25' stop-color='%230891b2'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3Cpattern id='dots' width='3' height='3' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='1.5' cy='1.5' r='0.95' fill='%23ffffff' fill-opacity='0.34'/%3E%3C/pattern%3E%3CclipPath id='clip'%3E%3Crect width='64' height='64' rx='16'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path='url(%23clip)'%3E%3Crect width='64' height='64' rx='16' fill='url(%23bg)'/%3E%3Ctext x='10' y='46' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='900' font-size='40' fill='url(%23dots)'%3EO%3C/text%3E%3Ctext x='54' y='46' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='900' font-size='40' fill='url(%23dots)'%3ES%3C/text%3E%3Cpath d='M32 15L8 25.5L32 36L56 25.5L32 15Z' fill='%23ffffff'/%3E%3Cpath d='M19 31.8V41C19 45.2 24.8 48.5 32 48.5C39.2 48.5 45 45.2 45 41V31.8L32 37.5L19 31.8Z' fill='%23ffffff' fill-opacity='0.96'/%3E%3Cpath d='M52 27.2V39.5' stroke='%23fde047' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='52' cy='41.3' r='2.6' fill='%23fde047'/%3E%3C/g%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signInWithCustomToken, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    window.FirebaseSDK = {
+      initializeApp,
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      updateProfile,
+      signInWithCustomToken,
+      signInAnonymously,
+      onAuthStateChanged,
+      signOut,
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      deleteDoc,
+      collection,
+      getDocs,
+      onSnapshot
+    };
+
+    if (typeof window.initFirebaseEngine === 'function') {
+      window.initFirebaseEngine();
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0B0F19',
+            surface: '#111827',
+            card: 'rgba(17, 24, 39, 0.72)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-obsidian: #0B0F19;
+      --accent-academic: #6366f1;
+      --accent-college: #06b6d4;
+      --accent-life: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background-color: #0B0F19;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.10), transparent 36%),
+        radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.09), transparent 40%);
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(17, 24, 39, 0.68);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
+    .glass-hover {
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-hover:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+    .perspective-1000 { perspective: 1000px; }
+    .preserve-3d { transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.23, 1, 0.32, 1); }
+    .backface-hidden { backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.35); }
+      50% { box-shadow: 0 0 24px 4px rgba(99, 102, 241, 0.2); }
+    }
+    .timer-active { animation: pulseGlow 2.4s infinite; }
+
+    input[type="range"] {
+      accent-color: #6366f1;
+    }
+
+    /* High-Contrast Light Mode Overrides */
+    html.light body {
+      background-color: #eef2f7;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(79, 70, 229, 0.08), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(8, 145, 178, 0.08), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(5, 150, 105, 0.07), transparent 42%);
+      color: #0f172a;
+    }
+    html.light .glass {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+    }
+    html.light .glass-hover:hover {
+      border-color: rgba(79, 70, 229, 0.38);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.13);
+    }
+    html.light .text-white { color: #0f172a !important; }
+    html.light .text-slate-100,
+    html.light .text-slate-200 { color: #1e293b !important; }
+    html.light .text-slate-300 { color: #334155 !important; }
+    html.light .text-slate-400 { color: #475569 !important; }
+    html.light .text-slate-500 { color: #64748b !important; }
+
+    /* High-Contrast Accent Text in Light Mode */
+    html.light .text-indigo-200,
+    html.light .text-indigo-300 { color: #3730a3 !important; }
+    html.light .text-indigo-400 { color: #4338ca !important; }
+    html.light .text-cyan-200,
+    html.light .text-cyan-300 { color: #155e75 !important; }
+    html.light .text-cyan-400 { color: #0e7490 !important; }
+    html.light .text-emerald-200,
+    html.light .text-emerald-300 { color: #065f46 !important; }
+    html.light .text-emerald-400 { color: #047857 !important; }
+    html.light .text-amber-200,
+    html.light .text-amber-300 { color: #92400e !important; }
+    html.light .text-amber-400 { color: #b45309 !important; }
+    html.light .text-rose-200,
+    html.light .text-rose-300 { color: #9f1239 !important; }
+    html.light .text-rose-400 { color: #be123c !important; }
+
+    /* Keep white text on solid dark/vibrant buttons & brand badges */
+    html.light .bg-indigo-600,
+    html.light .bg-cyan-600,
+    html.light .bg-emerald-600,
+    html.light .bg-gradient-to-br { color: #ffffff !important; }
+    html.light .bg-indigo-600 *,
+    html.light .bg-cyan-600 *,
+    html.light .bg-emerald-600 * { color: #ffffff !important; }
+
+    /* Light Surfaces & Borders */
+    html.light .bg-slate-900,
+    html.light .bg-slate-900\/95,
+    html.light .bg-slate-900\/90,
+    html.light .bg-slate-900\/85,
+    html.light .bg-slate-900\/80,
+    html.light .bg-slate-900\/70,
+    html.light .bg-slate-950,
+    html.light .bg-cyan-950\/80,
+    html.light .bg-black\/50 {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    html.light .bg-white\/5 { background-color: rgba(15, 23, 42, 0.05) !important; }
+    html.light .bg-white\/10 { background-color: rgba(15, 23, 42, 0.09) !important; }
+    html.light .hover\:bg-white\/5:hover { background-color: rgba(15, 23, 42, 0.08) !important; }
+    html.light .hover\:bg-white\/10:hover,
+    html.light .hover\:bg-white\/15:hover { background-color: rgba(15, 23, 42, 0.13) !important; }
+    html.light .border-white\/5,
+    html.light .border-white\/10,
+    html.light .border-white\/15 { border-color: rgba(15, 23, 42, 0.15) !important; }
+
+    html.light input,
+    html.light textarea,
+    html.light select {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: rgba(15, 23, 42, 0.24) !important;
+    }
+    html.light input::placeholder,
+    html.light textarea::placeholder { color: #64748b !important; }
+
+    html.light ::-webkit-scrollbar-track { background: rgba(203, 213, 225, 0.5); }
+    html.light ::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.35); }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Mobile Top Header -->
+  <header class="lg:hidden glass sticky top-0 z-30 px-4 py-3 flex items-center justify-between border-b border-white/10">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl overflow-hidden bg-gradient-to-br from-indigo-600 via-cyan-600 to-emerald-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+        <svg class="w-full h-full" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <pattern id="os-dots-mobile" width="3" height="3" patternUnits="userSpaceOnUse">
+              <circle cx="1.5" cy="1.5" r="0.95" fill="#ffffff" fill-opacity="0.34"/>
+            </pattern>
+          </defs>
+          <text x="10" y="46" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="40" fill="url(#os-dots-mobile)">O</text>
+          <text x="54" y="46" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="40" fill="url(#os-dots-mobile)">S</text>
+          <path d="M32 15L8 25.5L32 36L56 25.5L32 15Z" fill="#ffffff"/>
+          <path d="M19 31.8V41C19 45.2 24.8 48.5 32 48.5C39.2 48.5 45 45.2 45 41V31.8L32 37.5L19 31.8Z" fill="#ffffff" fill-opacity="0.96"/>
+          <path d="M52 27.2V39.5" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="52" cy="41.3" r="2.6" fill="#fde047"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-bold text-base tracking-tight text-white">Study OS</h1>
+        <p class="text-[11px] text-indigo-300 font-mono tabular-nums" id="mobile-clock">--:--:--</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="toggleColorTheme()" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10" aria-label="Toggle Theme" title="Toggle Light / Dark Mode">
+        <span class="theme-toggle-icon text-sm">☀️</span>
+      </button>
+      <button id="mobile-menu-btn" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10" aria-label="Toggle Menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 h-screen overflow-hidden glass border-r border-white/10 transform -translate-x-full lg:translate-x-0 lg:static lg:flex lg:flex-col shrink-0 transition-transform duration-300 ease-out">
+    <!-- Brand Header -->
+    <div class="p-5 border-b border-white/10 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl overflow-hidden bg-gradient-to-br from-indigo-600 via-cyan-600 to-emerald-600 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
+          <svg class="w-full h-full" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id="os-dots-desktop" width="3" height="3" patternUnits="userSpaceOnUse">
+                <circle cx="1.5" cy="1.5" r="0.95" fill="#ffffff" fill-opacity="0.34"/>
+              </pattern>
+            </defs>
+            <text x="10" y="46" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="40" fill="url(#os-dots-desktop)">O</text>
+            <text x="54" y="46" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="40" fill="url(#os-dots-desktop)">S</text>
+            <path d="M32 15L8 25.5L32 36L56 25.5L32 15Z" fill="#ffffff"/>
+            <path d="M19 31.8V41C19 45.2 24.8 48.5 32 48.5C39.2 48.5 45 45.2 45 41V31.8L32 37.5L19 31.8Z" fill="#ffffff" fill-opacity="0.96"/>
+            <path d="M52 27.2V39.5" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="52" cy="41.3" r="2.6" fill="#fde047"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-lg tracking-tight text-white">Study OS</h1>
+            <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">v3.0</span>
+          </div>
+          <p class="text-xs text-slate-400">Student Command Center</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="toggleColorTheme()" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition" title="Toggle Light / Dark Mode (Alt+L)" aria-label="Toggle Theme">
+          <span class="theme-toggle-icon text-xs">☀️</span>
+        </button>
+        <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Account & Sync Status Card -->
+    <div id="sidebar-auth-slot" class="px-4 py-3 border-b border-white/10 bg-slate-900/40"></div>
+
+    <!-- Nav Links -->
+    <nav class="flex-1 overflow-y-auto p-4 space-y-5" id="sidebar-nav">
+      <!-- Command Overview -->
+      <div>
+        <button data-tab="overview" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium bg-white/10 text-white border border-white/10 shadow-sm transition">
+          <span class="flex items-center gap-2.5">
+            <span class="text-base">⚡</span> Command Overview
+          </span>
+          <span class="text-[10px] font-mono text-slate-400">⌘1</span>
+        </button>
+      </div>
+
+      <!-- HUB 1: Academic Hub -->
+      <div>
+        <div class="px-3 mb-2 flex items-center justify-between">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-400 font-semibold">01 // Academic Hub</span>
+          <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+        </div>
+        <div class="space-y-1">
+          <button data-tab="classes" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>📚</span> Classes & Courses
+          </button>
+          <button data-tab="tasks" class="nav-btn w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span class="flex items-center gap-2.5"><span>✅</span> Tasks & Deadlines</span>
+            <span id="nav-task-count" class="text-xs font-mono px-1.5 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300">0</span>
+          </button>
+          <button data-tab="flashcards" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>🧠</span> Spaced Flashcards
+          </button>
+          <button data-tab="tests" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>🎯</span> Standardized Tests
+          </button>
+        </div>
+      </div>
+
+      <!-- HUB 2: College & Portfolio Hub -->
+      <div>
+        <div class="px-3 mb-2 flex items-center justify-between">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-semibold">02 // College & Portfolio</span>
+          <span class="w-2 h-2 rounded-full bg-cyan-500"></span>
+        </div>
+        <div class="space-y-1">
+          <button data-tab="colleges" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>🎓</span> College Tracker
+          </button>
+          <button data-tab="essays" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>✍️</span> Essay & Prompt Studio
+          </button>
+          <button data-tab="maker" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>🛠️</span> Projects & Maker Vault
+          </button>
+          <button data-tab="awards" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>🎖️</span> Awards & Brag Sheet
+          </button>
+          <button data-tab="scholarships" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>💰</span> Scholarships Tracker
+          </button>
+          <button data-tab="recommenders" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>✉️</span> Rec Letters & Mentors
+          </button>
+        </div>
+      </div>
+
+      <!-- HUB 3: Life & Wellness Hub -->
+      <div>
+        <div class="px-3 mb-2 flex items-center justify-between">
+          <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-semibold">03 // Life & Wellness</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        </div>
+        <div class="space-y-1">
+          <button data-tab="calendar" class="nav-btn w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span class="flex items-center gap-2.5"><span>📅</span> Google Calendar</span>
+            <span id="nav-cal-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">SYNC</span>
+          </button>
+          <button data-tab="habits" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>🔥</span> Daily Habits & Streaks
+          </button>
+          <button data-tab="activities" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>🏆</span> Extracurriculars & Hours
+          </button>
+          <button data-tab="journal" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-white/5 transition">
+            <span>🌿</span> Reflection & Mood Log
+          </button>
+        </div>
+      </div>
+
+      <!-- Workspace & Data -->
+      <div class="pt-3 border-t border-white/10">
+        <button data-tab="settings" class="nav-btn w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-sm text-slate-400 hover:text-white hover:bg-white/5 transition">
+          <span class="flex items-center gap-2.5"><span>⚙️</span> Workspace & Account</span>
+          <span id="cloud-status-pill" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">CLOUD</span>
+        </button>
+        <div class="mt-2 grid grid-cols-2 gap-1.5">
+          <button onclick="openTourModal(0)" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/25 transition">
+            <span>🧭</span> Tour
+          </button>
+          <button onclick="openFeedbackModal()" class="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/25 transition">
+            <span>🐛</span> Feedback
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Bottom Status Clock -->
+    <div class="p-4 border-t border-white/10 bg-slate-900/50">
+      <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+        <span>LOCAL SYSTEM TIME</span>
+        <span class="text-emerald-400 font-mono">● ONLINE</span>
+      </div>
+      <div id="sidebar-clock" class="font-mono text-xl font-bold text-white tabular-nums tracking-tight">--:--:--</div>
+      <div id="sidebar-date" class="text-xs text-slate-400 mt-0.5">Loading date...</div>
+    </div>
+  </aside>
+
+  <!-- Sidebar Overlay on Mobile -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+  <!-- Main Workspace Area -->
+  <main class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto">
+    <!-- Top Utility Bar -->
+    <div class="sticky top-0 z-20 glass border-b border-white/10 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Quick Search / Command Trigger -->
+      <button id="open-cmd-btn" class="flex items-center gap-3 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm text-slate-300 transition w-full sm:w-72 justify-between">
+        <span class="flex items-center gap-2 truncate">
+          <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <span class="truncate">Quick search or jump...</span>
+        </span>
+        <kbd class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-white/10">Ctrl K</kbd>
+      </button>
+
+      <!-- Mini Live Pomodoro Pill + Quick Action -->
+      <div class="flex items-center gap-2.5 ml-auto">
+        <div id="top-pomo-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 text-xs font-mono">
+          <span id="top-pomo-dot" class="w-2 h-2 rounded-full bg-indigo-400"></span>
+          <span id="top-pomo-label">FOCUS</span>
+          <span id="top-pomo-time" class="font-bold text-white tabular-nums">25:00</span>
+          <button id="top-pomo-toggle" class="ml-1 px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-sans font-semibold transition">Start</button>
+        </div>
+
+        <button id="quick-add-btn" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-indigo-500/20 transition flex items-center gap-1.5">
+          <span>+</span> <span class="hidden sm:inline">Quick Add</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dynamic View Container -->
+    <div id="app-view" class="p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6 pb-20">
+      <!-- Views injected via JS -->
+    </div>
+  </main>
+
+  <!-- Command Palette Modal -->
+  <div id="cmd-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-start justify-center pt-20 px-4">
+    <div class="glass w-full max-w-xl rounded-2xl border border-white/15 overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-white/10 flex items-center gap-3">
+        <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input id="cmd-input" type="text" placeholder="Type a command, class, college, or task..." class="w-full bg-transparent text-white placeholder-slate-400 focus:outline-none text-sm" />
+        <button id="close-cmd-btn" class="text-xs font-mono px-2 py-1 rounded bg-white/10 text-slate-300">ESC</button>
+      </div>
+      <div id="cmd-results" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
+  <!-- Generic Modal for Adding/Editing Items -->
+  <div id="item-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass w-full max-w-lg rounded-2xl border border-white/15 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="text-lg font-bold text-white">Add Item</h3>
+        <button id="close-modal-btn" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">✕</button>
+      </div>
+      <form id="modal-form" class="space-y-4"></form>
+    </div>
+  </div>
+
+  <!-- Guided Welcome Tour Modal -->
+  <div id="tour-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="glass w-full max-w-xl rounded-3xl border border-indigo-500/30 p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+      <div class="flex items-center justify-between mb-4">
+        <span id="tour-step-pill" class="text-xs font-mono uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Step 1 of 5</span>
+        <button onclick="closeTourModal()" class="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg hover:bg-white/10 transition">Skip Tour ✕</button>
+      </div>
+      <div id="tour-body" class="space-y-4"></div>
+      <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
+        <div id="tour-dots" class="flex items-center gap-1.5"></div>
+        <div class="flex items-center gap-2">
+          <button id="tour-prev-btn" onclick="prevTourStep()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold transition">Back</button>
+          <button id="tour-next-btn" onclick="nextTourStep()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-xs font-semibold shadow-lg transition">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Modal (Routes Directly to Google Sheets) -->
+  <div id="feedback-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="glass w-full max-w-lg rounded-3xl border border-cyan-500/30 p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🐛</span>
+          <h3 class="text-lg font-bold text-white">Send Feedback</h3>
+        </div>
+        <button onclick="closeFeedbackModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-4">Spotted a bug, rough edge, or have a feature idea? Your note is logged directly to the developer's Google Sheet.</p>
+      <form onsubmit="submitFeedbackForm(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Category</label>
+          <select id="fb-type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-white text-sm">
+            <option value="Bug Report">🐛 Bug / Something broke</option>
+            <option value="Feature Idea">💡 Feature Idea / Improvement</option>
+            <option value="UI & Design">🎨 UI / Layout Feedback</option>
+            <option value="Sync & Calendar">☁️ Cloud Sync or Google Calendar</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">What happened or what would make Study OS better?</label>
+          <textarea id="fb-message" rows="4" required placeholder="Describe what you saw, which tab you were on, or your idea..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-white text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeFeedbackModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-lg">Submit Feedback</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT & PERSISTENT STATE ARCHITECTURE
+    // =========================================================================
+    const STORAGE_KEY = 'study_os_v2_state';
+    const USER_STORAGE_PREFIX = 'study_os_user_data_';
+    const THEME_STORAGE_KEY = 'study_os_color_theme';
+    const CUSTOM_CLIENT_ID_STORAGE = 'study_os_google_client_id';
+    const PUBLISHED_STUDY_OS_CLIENT_ID = '292927792769-b0sagm9o9d0ob8bu4atf4vfj0jbkjcue.apps.googleusercontent.com';
+    const DEFAULT_GOOGLE_CLIENT_ID = (() => {
+      const saved = (localStorage.getItem(CUSTOM_CLIENT_ID_STORAGE) || '').trim();
+      if (!saved || saved.startsWith('15025419358-')) {
+        localStorage.removeItem(CUSTOM_CLIENT_ID_STORAGE);
+        return PUBLISHED_STUDY_OS_CLIENT_ID;
+      }
+      return saved;
+    })();
+    const DEFAULT_FEEDBACK_SHEET_WEBHOOK = 'https://script.google.com/macros/s/AKfycbzp9iFeuZ0MN2O_VDTJWpcneRHYP-jmKqYzQAXYPKU6S_bYeJ65LqojnVn8pkVyamDy/exec';
+
+    const EMPTY_WORKSPACE_STATE = {
+      activeTab: 'overview',
+      studentName: 'Student',
+      targetGraduation: '2027',
+      googleCalendar: {
+        embedUrl: '',
+        calendarId: 'primary',
+        clientId: DEFAULT_GOOGLE_CLIENT_ID,
+        webhookUrl: '',
+        feedbackSheetUrl: DEFAULT_FEEDBACK_SHEET_WEBHOOK,
+        quickBlocks: [
+          { id: 'qb1', title: 'Deep Study Sprint', durationMins: 60, category: 'Academic', dayOffset: 0, startHour: 16 },
+          { id: 'qb2', title: 'Essay & Portfolio Session', durationMins: 90, category: 'College', dayOffset: 1, startHour: 17 }
+        ],
+        syncedLogs: []
+      },
+      classes: [],
+      tasks: [],
+      flashcards: [],
+      tests: [],
+      colleges: [],
+      essays: [],
+      makerProjects: [],
+      awards: [],
+      scholarships: [],
+      recommenders: [],
+      habits: [],
+      activities: [],
+      journal: [],
+      pomodoro: {
+        mode: 'focus',
+        secondsLeft: 25 * 60,
+        completedSessions: 0
+      }
+    };
+
+    const DEMO_SAMPLE_STATE = {
+      ...structuredClone(EMPTY_WORKSPACE_STATE),
+      studentName: 'Alex Rivera',
+      classes: [
+        { id: 'c1', name: 'AP Calculus BC', teacher: 'Mr. Henderson', room: 'Rm 204', period: 'P1', grade: '96% (A)', credits: 1.0, weight: 1.0, color: 'indigo', notes: 'Series convergence, Taylor polynomials, parametric & polar derivatives.' },
+        { id: 'c2', name: 'AP Physics C: Mechanics', teacher: 'Dr. Patel', room: 'Lab 112', period: 'P2', grade: '94% (A)', credits: 1.0, weight: 1.0, color: 'cyan', notes: 'Rotational dynamics, angular momentum, simple harmonic oscillators.' }
+      ],
+      tasks: [
+        { id: 't1', title: 'Complete Taylor Series FRQ Packet #4', course: 'AP Calculus BC', hub: 'academic', due: '2026-12-08', priority: 'High', done: false }
+      ],
+      awards: [
+        { id: 'aw1', title: 'FIRST Robotics Regional Engineering Inspiration Award', level: 'Regional', year: '2026', issuer: 'FIRST Robotics', notes: 'Lead CAD & Autonomous Sub-team Captain.' }
+      ]
+    };
+
+    const DEFAULT_STATE = structuredClone(EMPTY_WORKSPACE_STATE);
+
+    function createBlankWorkspaceForUser(displayName = 'Student') {
+      const fresh = structuredClone(EMPTY_WORKSPACE_STATE);
+      fresh.studentName = (displayName || 'Student').trim() || 'Student';
+      return fresh;
+    }
+
+    function getActiveStorageKey() {
+      const uid = fbCurrentUser && !fbCurrentUser.isAnonymous && fbCurrentUser.uid
+        ? fbCurrentUser.uid
+        : null;
+      return uid ? `${USER_STORAGE_PREFIX}${uid}` : STORAGE_KEY;
+    }
+
+    function loadStateForKey(key, fallbackName = 'Student') {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return createBlankWorkspaceForUser(fallbackName);
+        const parsed = JSON.parse(raw);
+        if (parsed.studentName === 'Alex Rivera' && Array.isArray(parsed.classes) && parsed.classes.some(c => c.teacher === 'Mr. Henderson')) {
+          localStorage.removeItem(key);
+          return createBlankWorkspaceForUser(fallbackName);
+        }
+        const storedClientId = (parsed.googleCalendar && parsed.googleCalendar.clientId) || '';
+        const resolvedClientId = (!storedClientId || storedClientId.startsWith('15025419358-'))
+          ? DEFAULT_GOOGLE_CLIENT_ID
+          : storedClientId;
+        return {
+          ...structuredClone(EMPTY_WORKSPACE_STATE),
+          ...parsed,
+          studentName: (parsed.studentName && parsed.studentName !== 'Student') ? parsed.studentName : fallbackName,
+          googleCalendar: {
+            ...structuredClone(EMPTY_WORKSPACE_STATE.googleCalendar),
+            ...(parsed.googleCalendar || {}),
+            clientId: localStorage.getItem(CUSTOM_CLIENT_ID_STORAGE) || resolvedClientId,
+            feedbackSheetUrl: (parsed.googleCalendar && parsed.googleCalendar.feedbackSheetUrl) || DEFAULT_FEEDBACK_SHEET_WEBHOOK
+          },
+          pomodoro: {
+            ...structuredClone(EMPTY_WORKSPACE_STATE.pomodoro),
+            ...(parsed.pomodoro || {})
+          }
+        };
+      } catch (e) {
+        console.error('Failed to load state:', e);
+        return createBlankWorkspaceForUser(fallbackName);
+      }
+    }
+
+    function loadState() {
+      const savedProfile = loadSavedGoogleProfile();
+      const key = (savedProfile && savedProfile.uid)
+        ? `${USER_STORAGE_PREFIX}${savedProfile.uid}`
+        : STORAGE_KEY;
+      return loadStateForKey(key, savedProfile?.displayName || 'Student');
+    }
+
+    let state = loadState();
+    let timerInterval = null;
+    let isTimerRunning = false;
+    let activeFlashcardIndex = 0;
+    let isFlashcardFlipped = false;
+    let activeEssayId = state.essays[0]?.id || null;
+    let ephemeralCalAccessToken = null;
+    let ephemeralCalTokenExpiry = 0;
+    let liveGoogleCalEvents = [];
+    let isLoadingCalEvents = false;
+    let tourStepIndex = 0;
+
+    // =========================================================================
+    // 2. THEME & PERSISTENCE HELPERS
+    // =========================================================================
+    function applyColorTheme(theme) {
+      const html = document.documentElement;
+      if (theme === 'light') {
+        html.classList.remove('dark');
+        html.classList.add('light');
+      } else {
+        html.classList.remove('light');
+        html.classList.add('dark');
+      }
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+      document.querySelectorAll('.theme-toggle-icon').forEach(el => {
+        el.textContent = theme === 'light' ? '🌙' : '☀️';
+      });
+    }
+
+    function toggleColorTheme() {
+      const next = document.documentElement.classList.contains('light') ? 'dark' : 'light';
+      applyColorTheme(next);
+      showToast(`Switched to ${next === 'light' ? 'High-Contrast Light' : 'Obsidian Dark'} Mode`);
+    }
+
+    function saveState() {
+      try {
+        const key = getActiveStorageKey();
+        localStorage.setItem(key, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('LocalStorage write warning:', e);
+      }
+      updateSidebarBadges();
+      pushStateToCloud();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        info: 'border-indigo-500/40 bg-slate-900/95 text-slate-100',
+        success: 'border-emerald-500/40 bg-slate-900/95 text-emerald-200',
+        warn: 'border-amber-500/40 bg-slate-900/95 text-amber-200'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border ${colors[type] || colors.info} shadow-xl text-xs font-medium backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0 max-w-sm`;
+      el.textContent = message;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // =========================================================================
+    // 3. FIREBASE CLOUD AUTH & MULTI-DEVICE FIRESTORE SYNC
+    // =========================================================================
+    const FIREBASE_API_KEY_STORAGE = 'study_os_firebase_web_api_key';
+    const GOOGLE_PROFILE_STORAGE = 'study_os_google_profile';
+    const DEFAULT_FIREBASE_WEB_KEY = '';
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: localStorage.getItem(FIREBASE_API_KEY_STORAGE) || DEFAULT_FIREBASE_WEB_KEY,
+      authDomain: "study-os-a5134.firebaseapp.com",
+      projectId: "study-os-a5134",
+      storageBucket: "study-os-a5134.firebasestorage.app",
+      messagingSenderId: "15025419358",
+      appId: "1:15025419358:web:studyos30"
+    };
+
+    let fbAuth = null;
+    let fbDb = null;
+    let fbCurrentUser = null;
+    let fbUnsubscribeSnapshot = null;
+    let isApplyingRemoteSnapshot = false;
+    let cloudSyncDebounce = null;
+
+    function loadSavedGoogleProfile() {
+      try {
+        const raw = localStorage.getItem(GOOGLE_PROFILE_STORAGE);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveGoogleProfile(profile) {
+      try {
+        if (profile) localStorage.setItem(GOOGLE_PROFILE_STORAGE, JSON.stringify(profile));
+        else localStorage.removeItem(GOOGLE_PROFILE_STORAGE);
+      } catch (e) { /* ignore */ }
+    }
+
+    function getResolvedFirebaseConfig() {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          return typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        } catch (e) { /* fallback */ }
+      }
+      const custom = localStorage.getItem('study_os_custom_firebase_cfg');
+      if (custom) {
+        try { return JSON.parse(custom); } catch (e) { /* fallback */ }
+      }
+      const savedKey = (localStorage.getItem(FIREBASE_API_KEY_STORAGE) || '').trim();
+      return {
+        ...DEFAULT_FIREBASE_CONFIG,
+        apiKey: savedKey || DEFAULT_FIREBASE_WEB_KEY
+      };
+    }
+
+    function hasValidFirebaseApiKey(cfg) {
+      return Boolean(cfg && cfg.apiKey && cfg.apiKey.length >= 25 && !cfg.apiKey.includes('Dummy'));
+    }
+
+    function hasValidFirebaseApiKey(cfg) {
+      return Boolean(cfg && cfg.apiKey && cfg.apiKey.startsWith('AIza') && cfg.apiKey.length >= 35 && !cfg.apiKey.includes('KGnQt2GIdlW9VfIG1TPNFdGJ5fi1'));
+    }
+
+    window.initFirebaseEngine = function () {
+      const savedGoogle = loadSavedGoogleProfile();
+      if (savedGoogle && !fbCurrentUser) {
+        fbCurrentUser = savedGoogle;
+        if (savedGoogle.displayName) state.studentName = savedGoogle.displayName;
+      }
+
+      const cfg = getResolvedFirebaseConfig();
+      if (!window.FirebaseSDK || fbAuth || !hasValidFirebaseApiKey(cfg)) {
+        renderSidebarAuthSlot();
+        updateCloudStatusPill();
+        return;
+      }
+
+      try {
+        const app = window.FirebaseSDK.initializeApp(cfg);
+        fbAuth = window.FirebaseSDK.getAuth(app);
+        fbDb = window.FirebaseSDK.getFirestore(app);
+
+        window.FirebaseSDK.onAuthStateChanged(fbAuth, (user) => {
+          if (user) {
+            fbCurrentUser = user;
+            if (!user.isAnonymous) {
+              saveGoogleProfile({
+                uid: user.uid,
+                displayName: user.displayName || '',
+                email: user.email || '',
+                photoURL: user.photoURL || '',
+                provider: 'firebase'
+              });
+            }
+          } else {
+            fbCurrentUser = loadSavedGoogleProfile();
+          }
+
+          if (fbCurrentUser && fbCurrentUser.displayName && !fbCurrentUser.isAnonymous) {
+            state = loadStateForKey(`${USER_STORAGE_PREFIX}${fbCurrentUser.uid}`, fbCurrentUser.displayName);
+          }
+          renderSidebarAuthSlot();
+          updateCloudStatusPill();
+          if (user && !user.isAnonymous) {
+            attachCloudListener(user.uid);
+          } else if (fbUnsubscribeSnapshot) {
+            fbUnsubscribeSnapshot();
+            fbUnsubscribeSnapshot = null;
+          }
+          if (state.activeTab === 'settings' || state.activeTab === 'overview') {
+            renderActiveView();
+          }
+        });
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          window.FirebaseSDK.signInWithCustomToken(fbAuth, __initial_auth_token).catch(() => {});
+        }
+      } catch (err) {
+        console.warn('Firebase initialization skipped or offline:', err);
+      }
+      renderSidebarAuthSlot();
+      updateCloudStatusPill();
+    };
+
+    function attachCloudListener(uid) {
+      if (!fbDb || !window.FirebaseSDK) return;
+      if (fbUnsubscribeSnapshot) fbUnsubscribeSnapshot();
+      const appId = typeof __app_id !== 'undefined' ? __app_id : 'study-os-a5134';
+      const userDocRef = window.FirebaseSDK.doc(fbDb, 'artifacts', appId, 'users', uid, 'workspace', 'main');
+      fbUnsubscribeSnapshot = window.FirebaseSDK.onSnapshot(userDocRef, (snap) => {
+        if (!snap.exists()) {
+          pushStateToCloud(true);
+          return;
+        }
+        const remote = snap.data();
+        if (remote && remote.payload) {
+          try {
+            isApplyingRemoteSnapshot = true;
+            const decoded = JSON.parse(remote.payload);
+            state = {
+              ...structuredClone(DEFAULT_STATE),
+              ...decoded,
+              activeTab: state.activeTab,
+              googleCalendar: {
+                ...structuredClone(DEFAULT_STATE.googleCalendar),
+                ...(decoded.googleCalendar || {}),
+                clientId: (decoded.googleCalendar && decoded.googleCalendar.clientId) || DEFAULT_GOOGLE_CLIENT_ID,
+                feedbackSheetUrl: (decoded.googleCalendar && decoded.googleCalendar.feedbackSheetUrl) || DEFAULT_FEEDBACK_SHEET_WEBHOOK
+              }
+            };
+            localStorage.setItem(getActiveStorageKey(), JSON.stringify(state));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            updateSidebarBadges();
+            renderActiveView();
+          } catch (e) {
+            console.warn('Remote state decode warning:', e);
+          } finally {
+            isApplyingRemoteSnapshot = false;
+          }
+        }
+      });
+    }
+
+    function pushStateToCloud(immediate = false) {
+      if (isApplyingRemoteSnapshot || !fbDb || !fbCurrentUser || fbCurrentUser.isAnonymous) return;
+      clearTimeout(cloudSyncDebounce);
+      const exec = async () => {
+        try {
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'study-os-a5134';
+          const userDocRef = window.FirebaseSDK.doc(fbDb, 'artifacts', appId, 'users', fbCurrentUser.uid, 'workspace', 'main');
+          await window.FirebaseSDK.setDoc(userDocRef, {
+            payload: JSON.stringify(state),
+            updatedAt: new Date().toISOString(),
+            email: fbCurrentUser.email || ''
+          }, { merge: true });
+        } catch (e) {
+          console.warn('Cloud push error:', e);
+        }
+      };
+      if (immediate) exec();
+      else cloudSyncDebounce = setTimeout(exec, 900);
+    }
+
+    async function signInWithGoogleFirebase() {
+      const cfg = getResolvedFirebaseConfig();
+
+      // 1. Primary path when Firebase Web API Key is configured: full Firebase Auth + Firestore Sync
+      if (fbAuth && window.FirebaseSDK && hasValidFirebaseApiKey(cfg)) {
+        try {
+          const provider = new window.FirebaseSDK.GoogleAuthProvider();
+          const res = await window.FirebaseSDK.signInWithPopup(fbAuth, provider);
+          const userKey = `${USER_STORAGE_PREFIX}${res.user.uid}`;
+          const displayName = res.user.displayName || res.user.email?.split('@')[0] || 'Student';
+          state = loadStateForKey(userKey, displayName);
+          saveState();
+          showToast(`Signed in as ${displayName}`, 'success');
+          return;
+        } catch (err) {
+          console.warn('Firebase popup fallback to Google Identity:', err);
+        }
+      }
+
+      // 2. Pure ID-Token Sign-In (google.accounts.id) — NEVER triggers "Google hasn't verified this app"!
+      const clientId = (state.googleCalendar.clientId || DEFAULT_GOOGLE_CLIENT_ID || '').trim();
+      if (clientId && window.google && window.google.accounts && window.google.accounts.id) {
+        try {
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            ux_mode: 'popup',
+            callback: (response) => {
+              if (!response || !response.credential) return;
+              try {
+                const base64Url = response.credential.split('.')[1];
+                const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                const jsonPayload = decodeURIComponent(atob(base64).split('').map(c =>
+                  '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+                ).join(''));
+                const info = JSON.parse(jsonPayload);
+                const profile = {
+                  uid: info.sub || ('google_' + Date.now()),
+                  displayName: info.name || info.given_name || 'Student',
+                  email: info.email || '',
+                  photoURL: info.picture || '',
+                  provider: 'google_id'
+                };
+                fbCurrentUser = profile;
+                saveGoogleProfile(profile);
+                const userKey = `${USER_STORAGE_PREFIX}${profile.uid}`;
+                const hasExistingAccountData = Boolean(localStorage.getItem(userKey));
+                state = loadStateForKey(userKey, profile.displayName);
+                saveState();
+                renderSidebarAuthSlot();
+                updateCloudStatusPill();
+                renderActiveView();
+                showToast(
+                  hasExistingAccountData
+                    ? `Welcome back, ${profile.displayName}! Your saved workspace is restored.`
+                    : `Welcome, ${profile.displayName}! Your blank workspace is ready.`,
+                  'success'
+                );
+              } catch (decodeErr) {
+                showToast('Signed in with Google!', 'success');
+              }
+            }
+          });
+
+          // Show clean Google Sign-In button inside a lightweight modal so popup works reliably on all browsers
+          openModal('Sign in with Google', `
+            <p class="text-xs text-slate-300 leading-relaxed">Sign in using your Google Account—no sensitive permissions requested at login.</p>
+            <div id="gsi-button-container" class="flex justify-center py-4"></div>
+          `, () => {});
+          const formSubmitRow = document.querySelector('#modal-form > div:last-child');
+          if (formSubmitRow) formSubmitRow.classList.add('hidden');
+          const btnContainer = document.getElementById('gsi-button-container');
+          if (btnContainer) {
+            window.google.accounts.id.renderButton(btnContainer, {
+              theme: 'filled_blue',
+              size: 'large',
+              shape: 'pill',
+              width: 280
+            });
+          }
+          // Close modal automatically once signed in
+          const origCallback = window.google.accounts.id.initialize;
+          const checkSignedIn = setInterval(() => {
+            if (fbCurrentUser && !fbCurrentUser.isAnonymous) {
+              clearInterval(checkSignedIn);
+              closeModal();
+            }
+          }, 300);
+          setTimeout(() => clearInterval(checkSignedIn), 60000);
+          return;
+        } catch (idErr) {
+          console.warn('GSI ID fallback:', idErr);
+        }
+      }
+
+      showToast('Google Identity script is still loading—please try again in a second.', 'warn');
+    }
+
+    async function signOutFirebase() {
+      // Persist current account data before clearing session
+      saveState();
+      try {
+        if (fbAuth && window.FirebaseSDK && fbAuth.currentUser) {
+          await window.FirebaseSDK.signOut(fbAuth);
+        }
+      } catch (err) {
+        console.warn('Firebase signout note:', err);
+      }
+      fbCurrentUser = null;
+      saveGoogleProfile(null);
+      ephemeralCalAccessToken = null;
+      ephemeralCalTokenExpiry = 0;
+      liveGoogleCalEvents = [];
+      state = loadStateForKey(STORAGE_KEY, 'Student');
+      showToast('Signed out! Your account data stays safely saved for next login.', 'info');
+      renderSidebarAuthSlot();
+      updateCloudStatusPill();
+      renderActiveView();
+    }
+
+    function saveFirebaseWebApiKey(rawKey) {
+      const cleaned = (rawKey || '').trim();
+      if (cleaned) {
+        localStorage.setItem(FIREBASE_API_KEY_STORAGE, cleaned);
+        showToast('Saved Firebase Web API Key! Initializing Cloud Sync...', 'success');
+        fbAuth = null;
+        fbDb = null;
+        window.initFirebaseEngine();
+      } else {
+        localStorage.removeItem(FIREBASE_API_KEY_STORAGE);
+        showToast('Cleared custom Firebase API Key.', 'info');
+      }
+      renderActiveView();
+    }
+
+    function updateCloudStatusPill() {
+      const pill = document.getElementById('cloud-status-pill');
+      if (!pill) return;
+      if (fbDb && fbCurrentUser && !fbCurrentUser.isAnonymous && fbCurrentUser.provider !== 'google_oauth') {
+        pill.textContent = 'SYNCED';
+        pill.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+      } else if (fbCurrentUser && !fbCurrentUser.isAnonymous) {
+        pill.textContent = 'GOOGLE';
+        pill.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300';
+      } else {
+        pill.textContent = 'LOCAL';
+        pill.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-300';
+      }
+    }
+
+    function renderSidebarAuthSlot() {
+      const slot = document.getElementById('sidebar-auth-slot');
+      if (!slot) return;
+      if (fbCurrentUser && !fbCurrentUser.isAnonymous) {
+        const name = escapeHtml(fbCurrentUser.displayName || fbCurrentUser.email || state.studentName);
+        const isFirestoreSynced = Boolean(fbDb && fbCurrentUser.provider !== 'google_oauth');
+        slot.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">${name}</div>
+              <div class="text-[10px] font-mono ${isFirestoreSynced ? 'text-emerald-400' : 'text-cyan-400'}">● ${isFirestoreSynced ? 'Cloud Synced' : 'Google Connected'}</div>
+            </div>
+            <button onclick="signOutFirebase()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/25 text-[11px] font-semibold shrink-0 transition">Log Out</button>
+          </div>
+        `;
+      } else {
+        slot.innerHTML = `
+          <button onclick="signInWithGoogleFirebase()" class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-2 transition">
+            <span>🔐</span> Sign in with Google
+          </button>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 4. CLOCK, POMODORO TIMER & AMBIENT FOCUS AUDIO
+    // =========================================================================
+    function startLiveClocks() {
+      const tick = () => {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const dateStr = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        const sc = document.getElementById('sidebar-clock');
+        const sd = document.getElementById('sidebar-date');
+        const mc = document.getElementById('mobile-clock');
+        if (sc) sc.textContent = timeStr;
+        if (sd) sd.textContent = dateStr;
+        if (mc) mc.textContent = timeStr;
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    function formatTimer(secs) {
+      const m = Math.floor(secs / 60).toString().padStart(2, '0');
+      const s = (secs % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerDisplays() {
+      const formatted = formatTimer(state.pomodoro.secondsLeft);
+      const topTime = document.getElementById('top-pomo-time');
+      const topLabel = document.getElementById('top-pomo-label');
+      const topToggle = document.getElementById('top-pomo-toggle');
+      const topDot = document.getElementById('top-pomo-dot');
+      if (topTime) topTime.textContent = formatted;
+      if (topLabel) topLabel.textContent = state.pomodoro.mode === 'focus' ? 'FOCUS' : 'BREAK';
+      if (topToggle) topToggle.textContent = isTimerRunning ? 'Pause' : 'Start';
+      if (topDot) topDot.className = `w-2 h-2 rounded-full ${isTimerRunning ? 'bg-emerald-400 animate-ping' : 'bg-indigo-400'}`;
+
+      const bigTime = document.getElementById('overview-pomo-time');
+      const bigToggle = document.getElementById('overview-pomo-toggle');
+      if (bigTime) bigTime.textContent = formatted;
+      if (bigToggle) bigToggle.textContent = isTimerRunning ? '⏸ Pause Focus' : '▶ Start Focus';
+    }
+
+    function playChime() {
+      try {
+        if (typeof Tone !== 'undefined') {
+          Tone.start();
+          const synth = new Tone.Synth().toDestination();
+          synth.triggerAttackRelease('C5', '8n');
+          setTimeout(() => synth.triggerAttackRelease('G5', '4n'), 180);
+        }
+      } catch (e) { /* audio optional */ }
+    }
+
+    function togglePomodoro() {
+      if (isTimerRunning) {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        saveState();
+        updateTimerDisplays();
+        return;
+      }
+      isTimerRunning = true;
+      updateTimerDisplays();
+      timerInterval = setInterval(() => {
+        if (state.pomodoro.secondsLeft > 0) {
+          state.pomodoro.secondsLeft--;
+          updateTimerDisplays();
+        } else {
+          clearInterval(timerInterval);
+          isTimerRunning = false;
+          playChime();
+          if (state.pomodoro.mode === 'focus') {
+            state.pomodoro.completedSessions++;
+            state.pomodoro.mode = 'break';
+            state.pomodoro.secondsLeft = 5 * 60;
+            showToast('Focus cycle complete! Take a 5-minute recharge break.', 'success');
+          } else {
+            state.pomodoro.mode = 'focus';
+            state.pomodoro.secondsLeft = 25 * 60;
+            showToast('Break finished—ready for the next focus sprint!', 'info');
+          }
+          saveState();
+          renderActiveView();
+        }
+      }, 1000);
+    }
+
+    function setPomodoroPreset(mins, mode = 'focus') {
+      clearInterval(timerInterval);
+      isTimerRunning = false;
+      state.pomodoro.mode = mode;
+      state.pomodoro.secondsLeft = mins * 60;
+      saveState();
+      updateTimerDisplays();
+      renderActiveView();
+    }
+
+    // =========================================================================
+    // 5. GPA CALCULATOR, PORTFOLIO EXPORT & AGENDA HELPERS
+    // =========================================================================
+    function parseCourseGradePoints(gradeStr) {
+      const str = String(gradeStr || '').toUpperCase();
+      const numMatch = str.match(/(\d+(?:\.\d+)?)/);
+      if (numMatch) {
+        const pct = parseFloat(numMatch[1]);
+        if (pct >= 93) return 4.0;
+        if (pct >= 90) return 3.7;
+        if (pct >= 87) return 3.3;
+        if (pct >= 83) return 3.0;
+        if (pct >= 80) return 2.7;
+        if (pct >= 77) return 2.3;
+        if (pct >= 73) return 2.0;
+        if (pct >= 70) return 1.7;
+        return 1.0;
+      }
+      if (str.includes('A+')) return 4.0;
+      if (str.includes('A-')) return 3.7;
+      if (str.includes('A')) return 4.0;
+      if (str.includes('B+')) return 3.3;
+      if (str.includes('B-')) return 2.7;
+      if (str.includes('B')) return 3.0;
+      if (str.includes('C+')) return 2.3;
+      if (str.includes('C-')) return 1.7;
+      if (str.includes('C')) return 2.0;
+      return 4.0;
+    }
+
+    function computeGpaMetrics(extraCourse = null) {
+      const list = extraCourse ? [...state.classes, extraCourse] : state.classes;
+      let totalCredits = 0;
+      let unweightedSum = 0;
+      let weightedSum = 0;
+      list.forEach(c => {
+        const credits = parseFloat(c.credits) || 1.0;
+        const base = parseCourseGradePoints(c.grade);
+        const inferredBoost = (c.weight !== undefined && c.weight !== null)
+          ? parseFloat(c.weight)
+          : (/AP|IB/i.test(c.name) ? 1.0 : (/HONORS/i.test(c.name) ? 0.5 : 0));
+        totalCredits += credits;
+        unweightedSum += base * credits;
+        weightedSum += (base + inferredBoost) * credits;
+      });
+      return {
+        unweighted: totalCredits ? (unweightedSum / totalCredits).toFixed(2) : '0.00',
+        weighted: totalCredits ? (weightedSum / totalCredits).toFixed(2) : '0.00',
+        credits: totalCredits.toFixed(1)
+      };
+    }
+
+    function exportHtmlPortfolio() {
+      const gpa = computeGpaMetrics();
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${escapeHtml(state.studentName)} — Student Portfolio & Brag Sheet</title>
+<style>
+  body { font-family: 'Inter', -apple-system, sans-serif; color: #0f172a; background: #f8fafc; margin: 0; padding: 32px 20px; line-height: 1.55; }
+  .sheet { max-width: 860px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 40px; box-shadow: 0 10px 30px rgba(15,23,42,0.06); }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+  .sub { color: #475569; margin-top: 4px; font-size: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 24px 0; }
+  .stat { background: #f1f5f9; padding: 14px 16px; border-radius: 12px; }
+  .stat-val { font-size: 22px; font-weight: 800; color: #3730a3; }
+  .stat-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; color: #0e7490; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; margin-top: 28px; }
+  .item { margin-bottom: 14px; }
+  .item-title { font-weight: 700; font-size: 15px; }
+  .item-meta { font-size: 12px; color: #64748b; }
+  @media print { body { background: #fff; padding: 0; } .sheet { box-shadow: none; border: none; padding: 20px; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <h1>${escapeHtml(state.studentName)}</h1>
+  <div class="sub">Class of ${escapeHtml(state.targetGraduation)} · Academic, Maker & Leadership Brag Sheet</div>
+  <div class="stats">
+    <div class="stat"><div class="stat-val">${gpa.unweighted}</div><div class="stat-lbl">Unweighted GPA</div></div>
+    <div class="stat"><div class="stat-val">${gpa.weighted}</div><div class="stat-lbl">Weighted GPA</div></div>
+    <div class="stat"><div class="stat-val">${state.awards.length}</div><div class="stat-lbl">Honors & Awards</div></div>
+    <div class="stat"><div class="stat-val">${state.makerProjects.length}</div><div class="stat-lbl">Maker Projects</div></div>
+  </div>
+  <h2>Academic Coursework</h2>
+  ${state.classes.map(c => `<div class="item"><div class="item-title">${escapeHtml(c.name)} — ${escapeHtml(c.grade)}</div><div class="item-meta">${escapeHtml(c.teacher || '')} · ${escapeHtml(c.notes || '')}</div></div>`).join('')}
+  <h2>Honors & Awards</h2>
+  ${state.awards.map(a => `<div class="item"><div class="item-title">${escapeHtml(a.title)} (${escapeHtml(a.level)}, ${escapeHtml(a.year)})</div><div class="item-meta">${escapeHtml(a.issuer)} — ${escapeHtml(a.notes)}</div></div>`).join('')}
+  <h2>Projects & Maker Builds</h2>
+  ${state.makerProjects.map(p => `<div class="item"><div class="item-title">${escapeHtml(p.title)} [${escapeHtml(p.status)}]</div><div class="item-meta">Stack: ${escapeHtml(p.stack)}</div><div>${escapeHtml(p.description)}</div></div>`).join('')}
+  <h2>Leadership & Extracurriculars</h2>
+  ${state.activities.map(ac => `<div class="item"><div class="item-title">${escapeHtml(ac.name)} — ${escapeHtml(ac.role)}</div><div class="item-meta">${ac.hoursPerWeek} hrs/wk · ${ac.weeksPerYear} wks/yr</div><div>${escapeHtml(ac.impact)}</div></div>`).join('')}
+</div>
+</body>
+</html>`;
+
+      const blob = new Blob([html], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${state.studentName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-brag-sheet.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported standalone HTML Brag Sheet & Portfolio!', 'success');
+    }
+
+    // =========================================================================
+    // 6. GOOGLE CALENDAR & GOOGLE SHEETS FEEDBACK INTEGRATION
+    // =========================================================================
+    function buildGoogleCalendarTemplateUrl(title, dateStr, durationMins = 60, details = '') {
+      const cleanDate = (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr))
+        ? dateStr.replace(/-/g, '')
+        : new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const startHour = 16;
+      const endTotalMins = startHour * 60 + Number(durationMins || 60);
+      const endHour = Math.floor(endTotalMins / 60).toString().padStart(2, '0');
+      const endMin = (endTotalMins % 60).toString().padStart(2, '0');
+      const datesParam = `${cleanDate}T160000/${cleanDate}T${endHour}${endMin}00`;
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: title,
+        dates: datesParam,
+        details: details || 'Scheduled via Study OS'
+      });
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    function updateCalendarEmbed(url) {
+      state.googleCalendar.embedUrl = (url || '').trim();
+      saveState();
+      renderActiveView();
+      showToast('Updated Google Calendar embed URL!', 'success');
+    }
+
+    function requestEphemeralCalendarToken(onSuccess, interactive = true) {
+      const clientId = (state.googleCalendar.clientId || DEFAULT_GOOGLE_CLIENT_ID || '').trim();
+      if (ephemeralCalAccessToken && Date.now() < ephemeralCalTokenExpiry) {
+        onSuccess(ephemeralCalAccessToken);
+        return;
+      }
+      if (!clientId || !window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+        onSuccess(null);
+        return;
+      }
+      try {
+        const tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'https://www.googleapis.com/auth/calendar.events',
+          error_callback: () => {
+            showToast('OAuth Client ID blocked (Testing mode). Paste your study-os-a5134 Client ID below!', 'warn');
+            switchTab('settings');
+          },
+          callback: (resp) => {
+            if (resp && resp.access_token) {
+              ephemeralCalAccessToken = resp.access_token;
+              ephemeralCalTokenExpiry = Date.now() + ((resp.expires_in || 3500) * 1000);
+              onSuccess(ephemeralCalAccessToken);
+            } else {
+              onSuccess(null);
+            }
+          }
+        });
+        tokenClient.requestAccessToken({ prompt: interactive ? '' : 'none' });
+      } catch (e) {
+        onSuccess(null);
+      }
+    }
+
+    async function fetchGoogleCalendarEvents() {
+      if (!ephemeralCalAccessToken || Date.now() >= ephemeralCalTokenExpiry) return;
+      isLoadingCalEvents = true;
+      if (state.activeTab === 'calendar') renderActiveView();
+      try {
+        const calId = encodeURIComponent(state.googleCalendar.calendarId || 'primary');
+        const timeMin = new Date().toISOString();
+        const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${calId}/events?timeMin=${encodeURIComponent(timeMin)}&maxResults=12&singleEvents=true&orderBy=startTime`, {
+          headers: { 'Authorization': `Bearer ${ephemeralCalAccessToken}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          liveGoogleCalEvents = data.items || [];
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          console.warn('Calendar fetch note:', errData);
+        }
+      } catch (e) {
+        console.warn('Calendar fetch error:', e);
+      } finally {
+        isLoadingCalEvents = false;
+        if (state.activeTab === 'calendar') renderActiveView();
+      }
+    }
+
+    function connectGoogleCalendarInteractive() {
+      requestEphemeralCalendarToken(async (token) => {
+        if (token) {
+          showToast('Google Calendar connected! Loading your upcoming events...', 'success');
+          await fetchGoogleCalendarEvents();
+          renderActiveView();
+        } else {
+          showToast('Could not get Calendar token—opening Google Calendar web view.', 'warn');
+        }
+      }, true);
+    }
+
+    function pushTaskOrBlockToCalendar(title, dateStr, durationMins = 60, details = '') {
+      requestEphemeralCalendarToken(async (token) => {
+        if (token) {
+          try {
+            const targetDate = dateStr || new Date().toISOString().slice(0, 10);
+            const startIso = new Date(`${targetDate}T16:00:00`).toISOString();
+            const endIso = new Date(new Date(`${targetDate}T16:00:00`).getTime() + durationMins * 60000).toISOString();
+            const calId = encodeURIComponent(state.googleCalendar.calendarId || 'primary');
+            const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${calId}/events`, {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                summary: title,
+                description: details || 'Synced from Study OS v3.0',
+                start: { dateTime: startIso },
+                end: { dateTime: endIso }
+              })
+            });
+            if (res.ok) {
+              state.googleCalendar.syncedLogs.unshift({
+                id: 'sync_' + Date.now(),
+                title,
+                when: targetDate,
+                method: 'Google Calendar API'
+              });
+              saveState();
+              showToast(`Synced "${title}" directly to Google Calendar!`, 'success');
+              await fetchGoogleCalendarEvents();
+              if (state.activeTab === 'calendar') renderActiveView();
+              return;
+            }
+          } catch (e) {
+            console.warn('Direct API push fallback:', e);
+          }
+        }
+        window.open(buildGoogleCalendarTemplateUrl(title, dateStr, durationMins, details), '_blank', 'noopener');
+        showToast(`Opened "${title}" in Google Calendar!`, 'info');
+      });
+    }
+
+    function openFeedbackModal() {
+      const m = document.getElementById('feedback-modal');
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    }
+
+    function closeFeedbackModal() {
+      const m = document.getElementById('feedback-modal');
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+    }
+
+    async function submitFeedbackForm(e) {
+      e.preventDefault();
+      const category = document.getElementById('fb-type')?.value || 'General';
+      const message = (document.getElementById('fb-message')?.value || '').trim();
+      if (!message) return;
+
+      const sheetUrl = (state.googleCalendar.feedbackSheetUrl || DEFAULT_FEEDBACK_SHEET_WEBHOOK || '').trim();
+      const payload = {
+        timestamp: new Date().toISOString(),
+        category,
+        email: (fbCurrentUser && fbCurrentUser.email) ? fbCurrentUser.email : state.studentName,
+        tab: state.activeTab,
+        message
+      };
+
+      if (sheetUrl) {
+        try {
+          await fetch(sheetUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+        } catch (err) {
+          console.warn('Feedback webhook note:', err);
+        }
+      }
+
+      document.getElementById('fb-message').value = '';
+      closeFeedbackModal();
+      showToast('Feedback sent straight to the Google Sheet—thank you!', 'success');
+    }
+
+    // =========================================================================
+    // 7. GUIDED WELCOME TOUR
+    // =========================================================================
+    const TOUR_STEPS = [
+      {
+        title: 'Welcome to Study OS v3.0',
+        badge: 'Modular Command Center',
+        desc: 'Study OS unifies your classes, assignments, college applications, maker portfolio, and daily wellness in one fast workspace.'
+      },
+      {
+        title: '01 // Academic Hub & Live GPA',
+        badge: 'Classes · Tasks · Flashcards',
+        desc: 'Track weighted and unweighted GPA automatically, test "What-If" course grades, review spaced flashcards, and push assignments to Google Calendar.'
+      },
+      {
+        title: '02 // College & Maker Portfolio',
+        badge: 'Colleges · Essays · Brag Sheet',
+        desc: 'Manage deadlines, draft essays with live word counters, showcase engineering builds, and export a print-ready HTML Student Portfolio in one click.'
+      },
+      {
+        title: '03 // Life, Habits & Google Calendar',
+        badge: 'Focus Timer · Streaks · Sync',
+        desc: 'Use the live Pomodoro focus timer in the top bar, build daily streaks, and schedule study blocks directly onto your Google Calendar.'
+      },
+      {
+        title: 'Quick Shortcuts & Theme',
+        badge: 'Ctrl+K · Alt+L',
+        desc: 'Press Ctrl+K (or Cmd+K) anywhere to jump between hubs or search items, and toggle High-Contrast Light or Obsidian Dark mode anytime.'
+      }
+    ];
+
+    function openTourModal(step = 0) {
+      tourStepIndex = Math.max(0, Math.min(TOUR_STEPS.length - 1, step));
+      const modal = document.getElementById('tour-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderTourStep();
+    }
+
+    function closeTourModal() {
+      const modal = document.getElementById('tour-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function prevTourStep() {
+      if (tourStepIndex > 0) {
+        tourStepIndex--;
+        renderTourStep();
+      }
+    }
+
+    function nextTourStep() {
+      if (tourStepIndex < TOUR_STEPS.length - 1) {
+        tourStepIndex++;
+        renderTourStep();
+      } else {
+        closeTourModal();
+        showToast('You are all set—explore Study OS v3.0!', 'success');
+      }
+    }
+
+    function renderTourStep() {
+      const step = TOUR_STEPS[tourStepIndex];
+      document.getElementById('tour-step-pill').textContent = `Step ${tourStepIndex + 1} of ${TOUR_STEPS.length}`;
+      document.getElementById('tour-body').innerHTML = `
+        <span class="inline-block text-[11px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/25">${escapeHtml(step.badge)}</span>
+        <h3 class="text-2xl font-bold text-white">${escapeHtml(step.title)}</h3>
+        <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(step.desc)}</p>
+      `;
+      document.getElementById('tour-dots').innerHTML = TOUR_STEPS.map((_, idx) =>
+        `<span class="w-2 h-2 rounded-full ${idx === tourStepIndex ? 'bg-indigo-400 w-5' : 'bg-white/20'} transition-all"></span>`
+      ).join('');
+      document.getElementById('tour-prev-btn').style.visibility = tourStepIndex === 0 ? 'hidden' : 'visible';
+      document.getElementById('tour-next-btn').textContent = tourStepIndex === TOUR_STEPS.length - 1 ? 'Finish ✓' : 'Next →';
+    }
+
+    // =========================================================================
+    // 8. NAVIGATION & VIEW ROUTER
+    // =========================================================================
+    function updateSidebarBadges() {
+      const openTasks = state.tasks.filter(t => !t.done).length;
+      const badge = document.getElementById('nav-task-count');
+      if (badge) badge.textContent = openTasks;
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        if (isActive) {
+          btn.classList.add('bg-white/10', 'text-white', 'border', 'border-white/10', 'shadow-sm');
+          btn.classList.remove('text-slate-300', 'text-slate-400');
+        } else {
+          btn.classList.remove('bg-white/10', 'text-white', 'border', 'border-white/10', 'shadow-sm');
+          btn.classList.add('text-slate-300');
+        }
+      });
+      closeMobileSidebar();
+      renderActiveView();
+    }
+
+    function renderActiveView() {
+      const view = document.getElementById('app-view');
+      if (!view) return;
+      const renderers = {
+        overview: renderOverview,
+        classes: renderClasses,
+        tasks: renderTasks,
+        flashcards: renderFlashcards,
+        tests: renderTests,
+        colleges: renderColleges,
+        essays: renderEssays,
+        maker: renderMaker,
+        awards: renderAwards,
+        scholarships: renderScholarships,
+        recommenders: renderRecommenders,
+        calendar: renderCalendar,
+        habits: renderHabits,
+        activities: renderActivities,
+        journal: renderJournal,
+        settings: renderSettings
+      };
+      const fn = renderers[state.activeTab] || renderOverview;
+      view.innerHTML = fn();
+      updateTimerDisplays();
+    }
+
+    // =========================================================================
+    // 9. INDIVIDUAL HUB VIEWS
+    // =========================================================================
+    function renderOverview() {
+      const openTasks = state.tasks.filter(t => !t.done);
+      const gpa = computeGpaMetrics();
+      const submittedCols = state.colleges.filter(c => c.status === 'Submitted' || c.status === 'Ready').length;
+      const completedHabits = state.habits.filter(h => h.completedToday).length;
+      const upcomingTasks = [...openTasks].sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 4);
+
+      return `
+        <!-- Hero Command Banner -->
+        <div class="glass rounded-3xl p-6 sm:p-8 border border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-mono uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Class of ${escapeHtml(state.targetGraduation)}</span>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">● SYSTEM READY</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Welcome back, ${escapeHtml(state.studentName)}</h2>
+            <p class="text-sm text-slate-300 max-w-2xl">You have <span class="text-indigo-300 font-semibold">${openTasks.length} active tasks</span>, a <span class="text-cyan-300 font-semibold">${gpa.weighted} weighted GPA</span>, and <span class="text-emerald-300 font-semibold">${completedHabits}/${state.habits.length} daily habits</span> completed today.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button onclick="openTourModal(0)" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">🧭 Quick Tour</button>
+            <button onclick="exportHtmlPortfolio()" class="px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-xs font-semibold text-cyan-200 transition">🌐 Export Brag Sheet</button>
+            ${(fbCurrentUser && !fbCurrentUser.isAnonymous) ? `<button onclick="signOutFirebase()" class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-semibold text-rose-300 transition">Log Out</button>` : ''}
+          </div>
+        </div>
+
+        <!-- 4 Core Telemetry Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div onclick="switchTab('classes')" class="glass glass-hover cursor-pointer rounded-2xl p-5 border border-indigo-500/20">
+            <div class="flex items-center justify-between text-xs font-mono text-indigo-300 mb-2">
+              <span>WEIGHTED GPA</span>
+              <span>📚</span>
+            </div>
+            <div class="text-3xl font-extrabold text-white tabular-nums">${gpa.weighted}</div>
+            <div class="text-xs text-slate-400 mt-1">Unweighted: ${gpa.unweighted} · ${state.classes.length} courses</div>
+          </div>
+
+          <div onclick="switchTab('tasks')" class="glass glass-hover cursor-pointer rounded-2xl p-5 border border-amber-500/20">
+            <div class="flex items-center justify-between text-xs font-mono text-amber-300 mb-2">
+              <span>OPEN DEADLINES</span>
+              <span>✅</span>
+            </div>
+            <div class="text-3xl font-extrabold text-white tabular-nums">${openTasks.length}</div>
+            <div class="text-xs text-slate-400 mt-1">${state.tasks.filter(t => t.done).length} completed tasks</div>
+          </div>
+
+          <div onclick="switchTab('colleges')" class="glass glass-hover cursor-pointer rounded-2xl p-5 border border-cyan-500/20">
+            <div class="flex items-center justify-between text-xs font-mono text-cyan-300 mb-2">
+              <span>COLLEGE PIPELINE</span>
+              <span>🎓</span>
+            </div>
+            <div class="text-3xl font-extrabold text-white tabular-nums">${submittedCols}/${state.colleges.length}</div>
+            <div class="text-xs text-slate-400 mt-1">Ready or submitted apps</div>
+          </div>
+
+          <div onclick="switchTab('habits')" class="glass glass-hover cursor-pointer rounded-2xl p-5 border border-emerald-500/20">
+            <div class="flex items-center justify-between text-xs font-mono text-emerald-300 mb-2">
+              <span>DAILY HABITS</span>
+              <span>🔥</span>
+            </div>
+            <div class="text-3xl font-extrabold text-white tabular-nums">${completedHabits}/${state.habits.length}</div>
+            <div class="text-xs text-slate-400 mt-1">Top streak: ${Math.max(0, ...state.habits.map(h => h.streak))} days</div>
+          </div>
+        </div>
+
+        <!-- Today's Focus Agenda + Deep Focus Timer -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Today's Focus Agenda -->
+          <div class="lg:col-span-2 glass rounded-2xl p-6 border border-white/10 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-lg font-bold text-white flex items-center gap-2"><span>🎯</span> Today's Focus Agenda</h3>
+                <p class="text-xs text-slate-400">Priority assignments & 1-click Google Calendar scheduling</p>
+              </div>
+              <button onclick="openAddTaskModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">+ Task</button>
+            </div>
+            <div class="space-y-2.5">
+              ${upcomingTasks.length ? upcomingTasks.map(t => `
+                <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleTaskDone('${t.id}')" class="w-5 h-5 rounded-md border border-indigo-400/50 flex items-center justify-center text-xs hover:bg-indigo-500/20 shrink-0">${t.done ? '✓' : ''}</button>
+                    <div class="min-w-0">
+                      <div class="text-sm font-semibold text-white truncate">${escapeHtml(t.title)}</div>
+                      <div class="text-xs text-slate-400">${escapeHtml(t.course)} · Due <span class="font-mono text-indigo-300">${escapeHtml(t.due || 'TBD')}</span></div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-white/5 text-slate-300">${escapeHtml(t.priority)}</span>
+                    <button onclick="pushTaskOrBlockToCalendar('${escapeHtml(t.title)}', '${escapeHtml(t.due)}', 60, '${escapeHtml(t.course)}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/25 text-[11px] font-semibold transition">📅 Cal</button>
+                  </div>
+                </div>
+              `).join('') : '<p class="text-sm text-slate-400 py-6 text-center">All caught up! Add a new task or start a focus sprint.</p>'}
+            </div>
+          </div>
+
+          <!-- Deep Focus Pomodoro Card -->
+          <div class="glass rounded-2xl p-6 border border-indigo-500/25 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono uppercase text-indigo-300">Deep Focus Engine</span>
+                <span class="text-xs font-mono text-slate-400">${state.pomodoro.completedSessions} sprints</span>
+              </div>
+              <div id="overview-pomo-time" class="text-5xl font-mono font-extrabold text-white tabular-nums tracking-tight my-4">${formatTimer(state.pomodoro.secondsLeft)}</div>
+              <div class="grid grid-cols-3 gap-2 mb-4">
+                <button onclick="setPomodoroPreset(25, 'focus')" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono text-slate-200 border border-white/10">25m Focus</button>
+                <button onclick="setPomodoroPreset(50, 'focus')" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono text-slate-200 border border-white/10">50m Deep</button>
+                <button onclick="setPomodoroPreset(5, 'break')" class="py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono text-slate-200 border border-white/10">5m Break</button>
+              </div>
+            </div>
+            <button id="overview-pomo-toggle" onclick="togglePomodoro()" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white text-sm font-bold shadow-lg transition">
+              ${isTimerRunning ? '⏸ Pause Focus' : '▶ Start Focus'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderClasses() {
+      const gpa = computeGpaMetrics();
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-indigo-400">01 // Academic Hub</span>
+            <h2 class="text-2xl font-bold text-white">Classes, Courses & GPA Calculator</h2>
+          </div>
+          <button onclick="openAddClassModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg transition">+ Add Course</button>
+        </div>
+
+        <!-- Live GPA & What-If Simulator -->
+        <div class="glass rounded-2xl p-6 border border-indigo-500/25 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="flex items-center gap-6">
+            <div>
+              <div class="text-xs font-mono text-slate-400">UNWEIGHTED GPA</div>
+              <div class="text-3xl font-extrabold text-white tabular-nums">${gpa.unweighted}</div>
+            </div>
+            <div class="h-10 w-px bg-white/10"></div>
+            <div>
+              <div class="text-xs font-mono text-indigo-300">WEIGHTED GPA</div>
+              <div class="text-3xl font-extrabold text-indigo-300 tabular-nums">${gpa.weighted}</div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 bg-white/5 rounded-xl p-4 border border-white/10">
+            <div class="text-xs font-mono uppercase text-cyan-300 mb-2">What-If Course Grade Simulator</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+              <select id="sim-grade" onchange="updateGpaSimulator()" class="px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white">
+                <option value="96% (A)">Simulated Grade: A (4.0)</option>
+                <option value="91% (A-)">Simulated Grade: A- (3.7)</option>
+                <option value="88% (B+)">Simulated Grade: B+ (3.3)</option>
+                <option value="85% (B)">Simulated Grade: B (3.0)</option>
+              </select>
+              <select id="sim-weight" onchange="updateGpaSimulator()" class="px-3 py-2 rounded-lg bg-slate-900 border border-white/10 text-xs text-white">
+                <option value="1.0">AP / IB (+1.0 boost)</option>
+                <option value="0.5">Honors (+0.5 boost)</option>
+                <option value="0">Standard (+0.0)</option>
+              </select>
+              <div id="sim-output" class="text-xs font-mono text-emerald-300 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-center">
+                Projected Weighted: ${computeGpaMetrics({ grade: '96% (A)', credits: 1.0, weight: 1.0 }).weighted}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.classes.map(c => `
+            <div class="glass glass-hover rounded-2xl p-5 border border-white/10 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">${escapeHtml(c.period || 'Course')}</span>
+                    <span class="text-xs text-slate-400">${escapeHtml(c.room || '')}</span>
+                  </div>
+                  <h3 class="text-lg font-bold text-white mt-1">${escapeHtml(c.name)}</h3>
+                  <p class="text-xs text-slate-400">${escapeHtml(c.teacher || '')}</p>
+                </div>
+                <div class="text-right">
+                  <span class="inline-block text-sm font-mono font-bold px-3 py-1 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">${escapeHtml(c.grade)}</span>
+                  <button onclick="deleteItem('classes', '${c.id}')" class="block ml-auto mt-2 text-xs text-slate-500 hover:text-rose-400">Remove</button>
+                </div>
+              </div>
+              <p class="text-xs text-slate-300 bg-white/5 p-3 rounded-xl border border-white/5">${escapeHtml(c.notes || 'No syllabus notes added.')}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function updateGpaSimulator() {
+      const grade = document.getElementById('sim-grade')?.value || '96% (A)';
+      const weight = parseFloat(document.getElementById('sim-weight')?.value || '1.0');
+      const res = computeGpaMetrics({ grade, credits: 1.0, weight });
+      const out = document.getElementById('sim-output');
+      if (out) out.textContent = `Projected Weighted: ${res.weighted} (UW: ${res.unweighted})`;
+    }
+
+    function renderTasks() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-indigo-400">01 // Academic Hub</span>
+            <h2 class="text-2xl font-bold text-white">Tasks, Assignments & Deadlines</h2>
+          </div>
+          <button onclick="openAddTaskModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg transition">+ New Task</button>
+        </div>
+
+        <div class="space-y-2.5">
+          ${state.tasks.map(t => `
+            <div class="glass rounded-2xl p-4 border border-white/10 flex flex-wrap items-center justify-between gap-3 ${t.done ? 'opacity-60' : ''}">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <button onclick="toggleTaskDone('${t.id}')" class="w-6 h-6 rounded-lg border ${t.done ? 'bg-emerald-500 border-emerald-400 text-white' : 'border-white/25 hover:border-indigo-400'} flex items-center justify-center text-xs font-bold shrink-0">${t.done ? '✓' : ''}</button>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-white ${t.done ? 'line-through' : ''}">${escapeHtml(t.title)}</div>
+                  <div class="text-xs text-slate-400">${escapeHtml(t.course)} · Due <span class="font-mono text-indigo-300">${escapeHtml(t.due || 'No date')}</span></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-white/5 text-slate-300">${escapeHtml(t.priority)}</span>
+                <button onclick="pushTaskOrBlockToCalendar('${escapeHtml(t.title)}', '${escapeHtml(t.due)}', 60, '${escapeHtml(t.course)}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/25 text-xs font-semibold">📅 Push to Cal</button>
+                <button onclick="deleteItem('tasks', '${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-white/5">✕</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function toggleTaskDone(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) {
+        t.done = !t.done;
+        saveState();
+        renderActiveView();
+      }
+    }
+
+    function renderFlashcards() {
+      const cards = state.flashcards;
+      const card = cards[activeFlashcardIndex % Math.max(1, cards.length)];
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-indigo-400">01 // Academic Hub</span>
+            <h2 class="text-2xl font-bold text-white">Spaced Repetition Flashcards</h2>
+          </div>
+          <button onclick="openAddFlashcardModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg transition">+ New Card</button>
+        </div>
+
+        ${card ? `
+          <div class="max-w-2xl mx-auto space-y-4">
+            <div onclick="flipFlashcard()" class="glass cursor-pointer rounded-3xl p-8 sm:p-12 min-h-[250px] flex flex-col items-center justify-center text-center border border-indigo-500/30 hover:border-indigo-400/60 transition">
+              <span class="text-xs font-mono uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 mb-4">${escapeHtml(card.deck)} · ${isFlashcardFlipped ? 'ANSWER' : 'PROMPT'}</span>
+              <p class="text-xl sm:text-2xl font-bold text-white leading-relaxed">${escapeHtml(isFlashcardFlipped ? card.back : card.front)}</p>
+              <span class="text-xs text-slate-400 mt-6">Click card to flip (${(activeFlashcardIndex % cards.length) + 1} of ${cards.length})</span>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <button onclick="stepFlashcard(-1)" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200 border border-white/10">← Previous</button>
+              <button onclick="toggleCardMastered('${card.id}')" class="px-4 py-2.5 rounded-xl ${card.mastered ? 'bg-emerald-600 text-white' : 'bg-white/5 text-slate-200 border border-white/10'} text-xs font-semibold">${card.mastered ? '★ Mastered' : '☆ Mark Mastered'}</button>
+              <button onclick="stepFlashcard(1)" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white">Next Card →</button>
+            </div>
+          </div>
+        ` : '<p class="text-sm text-slate-400">No flashcards yet—create your first study card!</p>'}
+      `;
+    }
+
+    function flipFlashcard() {
+      isFlashcardFlipped = !isFlashcardFlipped;
+      renderActiveView();
+    }
+
+    function stepFlashcard(delta) {
+      if (!state.flashcards.length) return;
+      isFlashcardFlipped = false;
+      activeFlashcardIndex = (activeFlashcardIndex + delta + state.flashcards.length) % state.flashcards.length;
+      renderActiveView();
+    }
+
+    function toggleCardMastered(id) {
+      const c = state.flashcards.find(x => x.id === id);
+      if (c) {
+        c.mastered = !c.mastered;
+        saveState();
+        renderActiveView();
+      }
+    }
+
+    function renderTests() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-indigo-400">01 // Academic Hub</span>
+            <h2 class="text-2xl font-bold text-white">Standardized & AP Exam Tracker</h2>
+          </div>
+          <button onclick="openAddTestModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg transition">+ Log Score</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.tests.map(t => `
+            <div class="glass rounded-2xl p-5 border border-white/10 space-y-2.5">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-xs font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">${escapeHtml(t.category)}</span>
+                  <h3 class="text-lg font-bold text-white mt-1">${escapeHtml(t.name)}</h3>
+                  <p class="text-xs text-slate-400">${escapeHtml(t.date)}</p>
+                </div>
+                <div class="text-right">
+                  <div class="text-2xl font-extrabold text-indigo-300 font-mono">${escapeHtml(t.score)}<span class="text-sm text-slate-400">/${escapeHtml(t.maxScore)}</span></div>
+                  <button onclick="deleteItem('tests', '${t.id}')" class="text-xs text-slate-500 hover:text-rose-400 mt-1">Delete</button>
+                </div>
+              </div>
+              <div class="text-xs font-mono text-emerald-300">${escapeHtml(t.breakdown)}</div>
+              <p class="text-xs text-slate-300">${escapeHtml(t.notes)}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderColleges() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">02 // College & Portfolio</span>
+            <h2 class="text-2xl font-bold text-white">College Application Tracker</h2>
+          </div>
+          <button onclick="openAddCollegeModal()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg transition">+ Add University</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.colleges.map(c => `
+            <div class="glass glass-hover rounded-2xl p-5 border border-white/10 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">${escapeHtml(c.tier)}</span>
+                    <span class="text-xs font-mono text-slate-400">${escapeHtml(c.plan)} · Due ${escapeHtml(c.deadline)}</span>
+                  </div>
+                  <h3 class="text-lg font-bold text-white mt-1">${escapeHtml(c.name)}</h3>
+                </div>
+                <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">${escapeHtml(c.status)}</span>
+              </div>
+              <p class="text-xs text-slate-300">${escapeHtml(c.notes)}</p>
+              <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                ${c.portalUrl ? `<a href="${escapeHtml(c.portalUrl)}" target="_blank" rel="noopener" class="text-xs text-cyan-300 hover:underline">Open Applicant Portal ↗</a>` : '<span></span>'}
+                <button onclick="deleteItem('colleges', '${c.id}')" class="text-xs text-slate-500 hover:text-rose-400">Remove</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderEssays() {
+      const current = state.essays.find(e => e.id === activeEssayId) || state.essays[0];
+      const words = current ? (current.draft.trim() ? current.draft.trim().split(/\s+/).length : 0) : 0;
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">02 // College & Portfolio</span>
+            <h2 class="text-2xl font-bold text-white">Essay & Prompt Studio</h2>
+          </div>
+          <button onclick="openAddEssayModal()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg transition">+ New Essay Prompt</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="space-y-2">
+            ${state.essays.map(e => `
+              <button onclick="selectEssay('${e.id}')" class="w-full text-left p-4 rounded-2xl border transition ${current && current.id === e.id ? 'glass border-cyan-500/40 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}">
+                <div class="text-xs font-mono text-cyan-300">${escapeHtml(e.school)}</div>
+                <div class="text-sm font-bold mt-0.5">${escapeHtml(e.title)}</div>
+              </button>
+            `).join('')}
+          </div>
+          ${current ? `
+            <div class="lg:col-span-2 glass rounded-2xl p-6 border border-white/10 space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-xs font-mono text-cyan-300">${escapeHtml(current.school)}</span>
+                  <h3 class="text-xl font-bold text-white">${escapeHtml(current.title)}</h3>
+                </div>
+                <span class="text-xs font-mono px-3 py-1 rounded-xl ${words > current.wordLimit ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">${words} / ${current.wordLimit} words</span>
+              </div>
+              <p class="text-xs text-slate-300 bg-white/5 p-3.5 rounded-xl border border-white/10">${escapeHtml(current.prompt)}</p>
+              <textarea oninput="updateEssayDraft('${current.id}', this.value)" rows="11" class="w-full p-4 rounded-2xl bg-slate-900/80 border border-white/10 text-sm text-white leading-relaxed focus:outline-none focus:border-cyan-400">${escapeHtml(current.draft)}</textarea>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function selectEssay(id) {
+      activeEssayId = id;
+      renderActiveView();
+    }
+
+    function updateEssayDraft(id, text) {
+      const e = state.essays.find(x => x.id === id);
+      if (e) {
+        e.draft = text;
+        saveState();
+      }
+    }
+
+    function renderMaker() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">02 // College & Portfolio</span>
+            <h2 class="text-2xl font-bold text-white">Projects & Engineering Maker Vault</h2>
+          </div>
+          <button onclick="openAddMakerModal()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg transition">+ Add Build</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.makerProjects.map(p => `
+            <div class="glass glass-hover rounded-2xl p-5 border border-white/10 space-y-3">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">${escapeHtml(p.status)}</span>
+                  <h3 class="text-lg font-bold text-white mt-1">${escapeHtml(p.title)}</h3>
+                </div>
+                <button onclick="deleteItem('makerProjects', '${p.id}')" class="text-xs text-slate-500 hover:text-rose-400">Remove</button>
+              </div>
+              <div class="text-xs font-mono text-cyan-300">Stack: ${escapeHtml(p.stack)}</div>
+              <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(p.description)}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderAwards() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">02 // College & Portfolio</span>
+            <h2 class="text-2xl font-bold text-white">Awards, Honors & Brag Sheet</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="exportHtmlPortfolio()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-cyan-300 text-xs font-semibold transition">🌐 Export HTML Portfolio</button>
+            <button onclick="openAddAwardModal()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg transition">+ Add Honor</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.awards.map(a => `
+            <div class="glass rounded-2xl p-5 border border-white/10 space-y-2">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-xs font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">${escapeHtml(a.level)} · ${escapeHtml(a.year)}</span>
+                  <h3 class="text-base font-bold text-white mt-1">${escapeHtml(a.title)}</h3>
+                  <div class="text-xs text-slate-400">${escapeHtml(a.issuer)}</div>
+                </div>
+                <button onclick="deleteItem('awards', '${a.id}')" class="text-xs text-slate-500 hover:text-rose-400">Remove</button>
+              </div>
+              <p class="text-xs text-slate-300">${escapeHtml(a.notes)}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderScholarships() {
+      const totalTracked = state.scholarships.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+      const wonTotal = state.scholarships.filter(s => s.status === 'Awarded').reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">02 // College & Portfolio</span>
+            <h2 class="text-2xl font-bold text-white">Scholarships & Financial Aid Tracker</h2>
+          </div>
+          <button onclick="openAddScholarshipModal()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg transition">+ Add Scholarship</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="glass rounded-2xl p-5 border border-cyan-500/20">
+            <div class="text-xs font-mono text-cyan-300">TOTAL PIPELINE VALUE</div>
+            <div class="text-3xl font-extrabold text-white mt-1">$${totalTracked.toLocaleString()}</div>
+          </div>
+          <div class="glass rounded-2xl p-5 border border-emerald-500/20">
+            <div class="text-xs font-mono text-emerald-300">AWARDED TO DATE</div>
+            <div class="text-3xl font-extrabold text-emerald-300 mt-1">$${wonTotal.toLocaleString()}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.scholarships.map(s => `
+            <div class="glass rounded-2xl p-5 border border-white/10 space-y-2.5">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">${escapeHtml(s.status)}</span>
+                  <h3 class="text-base font-bold text-white mt-1">${escapeHtml(s.title)}</h3>
+                  <div class="text-xs text-slate-400">Deadline: <span class="font-mono">${escapeHtml(s.deadline)}</span></div>
+                </div>
+                <div class="text-right">
+                  <div class="text-lg font-extrabold text-cyan-300 font-mono">$${(Number(s.amount) || 0).toLocaleString()}</div>
+                  <button onclick="deleteItem('scholarships', '${s.id}')" class="text-xs text-slate-500 hover:text-rose-400 mt-1">Remove</button>
+                </div>
+              </div>
+              <p class="text-xs text-slate-300">${escapeHtml(s.proofNote || '')}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderRecommenders() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-cyan-400">02 // College & Portfolio</span>
+            <h2 class="text-2xl font-bold text-white">Recommendation Letters & Mentors</h2>
+          </div>
+          <button onclick="openAddRecommenderModal()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg transition">+ Add Recommender</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${state.recommenders.map(r => `
+            <div class="glass rounded-2xl p-5 border border-white/10 space-y-2.5">
+              <div class="flex items-start justify-between">
+                <span class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">${escapeHtml(r.status)}</span>
+                <button onclick="deleteItem('recommenders', '${r.id}')" class="text-xs text-slate-500 hover:text-rose-400">✕</button>
+              </div>
+              <h3 class="text-lg font-bold text-white">${escapeHtml(r.name)}</h3>
+              <div class="text-xs text-cyan-300">${escapeHtml(r.role)}</div>
+              <div class="text-xs text-slate-400">Target Due: <span class="font-mono">${escapeHtml(r.due)}</span></div>
+              <p class="text-xs text-slate-300 pt-2 border-t border-white/10">${escapeHtml(r.notes)}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderCalendar() {
+      const embedUrl = (state.googleCalendar.embedUrl || '').trim();
+      const hasLiveCalToken = Boolean(ephemeralCalAccessToken && Date.now() < ephemeralCalTokenExpiry);
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">03 // Life & Wellness Hub</span>
+            <h2 class="text-2xl font-bold text-white">Google Calendar & Study Block Sync</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${hasLiveCalToken ? `
+              <button onclick="fetchGoogleCalendarEvents()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition">🔄 Refresh Events</button>
+              <button onclick="openQuickCalEventModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg transition">+ New Calendar Event</button>
+            ` : `
+              <button onclick="connectGoogleCalendarInteractive()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg transition">🔑 Connect Google Calendar</button>
+            `}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="glass rounded-2xl p-5 border border-white/10 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-white">1-Click Study Blocks</h3>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded ${hasLiveCalToken ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${hasLiveCalToken ? '● API LIVE' : 'STANDBY'}</span>
+            </div>
+            <p class="text-xs text-slate-400">Push a focused block straight to your Google Calendar:</p>
+            <div class="space-y-2.5">
+              ${state.googleCalendar.quickBlocks.map(b => `
+                <div class="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-bold text-white">${escapeHtml(b.title)}</div>
+                    <div class="text-[11px] font-mono text-slate-400">${b.durationMins} mins · ${escapeHtml(b.category)}</div>
+                  </div>
+                  <button onclick="pushTaskOrBlockToCalendar('${escapeHtml(b.title)}', '', ${b.durationMins}, 'Study OS Focus Block')" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold shrink-0">⚡ Push</button>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="pt-3 border-t border-white/10 space-y-2">
+              <label class="block text-xs font-medium text-slate-300">Optional Public Calendar Embed URL</label>
+              <input type="url" value="${escapeHtml(embedUrl)}" onchange="updateCalendarEmbed(this.value)" placeholder="https://calendar.google.com/calendar/embed?src=..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white" />
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 glass rounded-2xl p-5 border border-white/10 flex flex-col justify-between min-h-[380px]">
+            ${hasLiveCalToken ? `
+              <div class="space-y-3">
+                <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div>
+                    <h3 class="text-base font-bold text-white">📅 Your Upcoming Google Calendar Events</h3>
+                    <p class="text-xs text-slate-400">Live feed from your connected Google Calendar</p>
+                  </div>
+                  <a href="https://calendar.google.com" target="_blank" rel="noopener" class="text-xs text-cyan-300 hover:underline">Open Full Calendar ↗</a>
+                </div>
+                ${isLoadingCalEvents ? `
+                  <div class="py-12 text-center text-xs font-mono text-emerald-300">Loading your Google Calendar events...</div>
+                ` : liveGoogleCalEvents.length ? `
+                  <div class="space-y-2 max-h-[320px] overflow-y-auto pr-1">
+                    ${liveGoogleCalEvents.map(ev => {
+                      const rawStart = ev.start?.dateTime || ev.start?.date || '';
+                      const formattedStart = rawStart.includes('T')
+                        ? new Date(rawStart).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                        : rawStart;
+                      return `
+                        <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
+                          <div class="min-w-0">
+                            <div class="text-sm font-bold text-white truncate">${escapeHtml(ev.summary || '(Untitled Event)')}</div>
+                            <div class="text-xs font-mono text-emerald-300 mt-0.5">${escapeHtml(formattedStart)}</div>
+                          </div>
+                          ${ev.htmlLink ? `<a href="${escapeHtml(ev.htmlLink)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-slate-300 shrink-0">View ↗</a>` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : `
+                  <div class="py-12 text-center space-y-2">
+                    <div class="text-sm font-semibold text-white">No upcoming events found on your primary calendar.</div>
+                    <p class="text-xs text-slate-400">Click <strong>⚡ Push</strong> on any study block or <strong>+ New Calendar Event</strong> to add one!</p>
+                  </div>
+                `}
+              </div>
+            ` : embedUrl ? `
+              <iframe src="${escapeHtml(embedUrl)}" class="w-full h-[360px] rounded-xl border-0" frameborder="0" scrolling="no"></iframe>
+            ` : `
+              <div class="flex-1 flex flex-col items-center justify-center text-center p-6 space-y-3">
+                <span class="text-4xl">📅</span>
+                <h4 class="text-lg font-bold text-white">Connect Your Google Calendar</h4>
+                <p class="text-xs text-slate-300 max-w-md">Click <strong>🔑 Connect Google Calendar</strong> to view your upcoming schedule right inside Study OS and push study blocks with one click.</p>
+                <p class="text-[11px] text-slate-400 max-w-md bg-white/5 px-3 py-2 rounded-xl border border-white/10">💡 <strong>Tip to remove Google's unverified warning screen:</strong> In Google Cloud Console → <em>Google Auth Platform → Audience</em>, either add your email under <em>Test users</em> (in Testing mode) or submit <em>Verification Center</em> for public verification.</p>
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <button onclick="connectGoogleCalendarInteractive()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg">🔑 Connect Google Calendar</button>
+                  <a href="https://calendar.google.com" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white">Open Google Calendar ↗</a>
+                </div>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function openQuickCalEventModal() {
+      const today = new Date().toISOString().slice(0, 10);
+      openModal('Schedule Google Calendar Event', `
+        <input name="title" required placeholder="Event Title (e.g., AP Physics Study Session)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-2 gap-3">
+          <input name="date" type="date" value="${today}" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="duration" type="number" value="60" min="15" step="15" placeholder="Duration (mins)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        </div>
+        <input name="details" placeholder="Notes or description (optional)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+      `, (fd) => {
+        pushTaskOrBlockToCalendar(
+          fd.get('title'),
+          fd.get('date'),
+          Number(fd.get('duration')) || 60,
+          fd.get('details') || 'Created in Study OS v3.0'
+        );
+      });
+    }
+
+    function renderHabits() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">03 // Life & Wellness Hub</span>
+            <h2 class="text-2xl font-bold text-white">Daily Habits & Consistency Streaks</h2>
+          </div>
+          <button onclick="openAddHabitModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg transition">+ New Habit</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.habits.map(h => `
+            <div class="glass rounded-2xl p-5 border ${h.completedToday ? 'border-emerald-500/35' : 'border-white/10'} flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <button onclick="toggleHabitToday('${h.id}')" class="w-8 h-8 rounded-xl border ${h.completedToday ? 'bg-emerald-500 border-emerald-400 text-white' : 'border-white/25 hover:border-emerald-400'} flex items-center justify-center text-sm font-bold shrink-0">${h.completedToday ? '✓' : ''}</button>
+                <div>
+                  <div class="text-sm font-bold text-white">${escapeHtml(h.name)}</div>
+                  <div class="text-xs text-slate-400">${escapeHtml(h.category)} · <span class="text-amber-300 font-mono">🔥 ${h.streak} day streak</span></div>
+                </div>
+              </div>
+              <button onclick="deleteItem('habits', '${h.id}')" class="text-xs text-slate-500 hover:text-rose-400">✕</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function toggleHabitToday(id) {
+      const h = state.habits.find(x => x.id === id);
+      if (h) {
+        h.completedToday = !h.completedToday;
+        h.streak = Math.max(0, h.streak + (h.completedToday ? 1 : -1));
+        saveState();
+        renderActiveView();
+      }
+    }
+
+    function renderActivities() {
+      const totalAnnualHours = state.activities.reduce((sum, a) => sum + ((Number(a.hoursPerWeek) || 0) * (Number(a.weeksPerYear) || 0)), 0);
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">03 // Life & Wellness Hub</span>
+            <h2 class="text-2xl font-bold text-white">Extracurriculars, Leadership & Service Hours</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-mono px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">${totalAnnualHours} hrs/yr logged</span>
+            <button onclick="openAddActivityModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg transition">+ Add Activity</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${state.activities.map(a => `
+            <div class="glass rounded-2xl p-5 border border-white/10 space-y-2.5">
+              <div class="flex items-start justify-between">
+                <div>
+                  <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">${a.hoursPerWeek} hrs/wk · ${a.weeksPerYear} wks/yr</span>
+                  <h3 class="text-lg font-bold text-white mt-1">${escapeHtml(a.name)}</h3>
+                  <div class="text-xs text-cyan-300">${escapeHtml(a.role)}</div>
+                </div>
+                <button onclick="deleteItem('activities', '${a.id}')" class="text-xs text-slate-500 hover:text-rose-400">Remove</button>
+              </div>
+              <p class="text-xs text-slate-300">${escapeHtml(a.impact)}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderJournal() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">03 // Life & Wellness Hub</span>
+            <h2 class="text-2xl font-bold text-white">Daily Reflection, Gratitude & Mood Log</h2>
+          </div>
+          <button onclick="openAddJournalModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg transition">+ Log Reflection</button>
+        </div>
+        <div class="space-y-3">
+          ${state.journal.map(j => `
+            <div class="glass rounded-2xl p-5 border border-white/10 space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300">${escapeHtml(j.mood)}</span>
+                  <span class="text-xs font-mono text-slate-400">${escapeHtml(j.date)}</span>
+                </div>
+                <button onclick="deleteItem('journal', '${j.id}')" class="text-xs text-slate-500 hover:text-rose-400">Delete</button>
+              </div>
+              <div class="text-sm font-semibold text-white">🏆 Win: ${escapeHtml(j.win)}</div>
+              <p class="text-xs text-slate-300">🌿 Gratitude: ${escapeHtml(j.gratitude)}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderSettings() {
+      const isSignedIn = Boolean(fbCurrentUser && !fbCurrentUser.isAnonymous);
+      const savedApiKey = localStorage.getItem(FIREBASE_API_KEY_STORAGE) || '';
+      return `
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-indigo-400">System // Configuration</span>
+          <h2 class="text-2xl font-bold text-white">Workspace, Google Sync & Account</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Google Account & Calendar Sync -->
+          <div class="glass rounded-2xl p-6 border border-white/10 space-y-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2"><span>🔐</span> Google Account & Calendar Sync</h3>
+            ${isSignedIn ? `
+              <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold text-white">${escapeHtml(fbCurrentUser.displayName || 'Connected Student')}</div>
+                  <div class="text-xs text-emerald-300">${escapeHtml(fbCurrentUser.email || 'Google Connected')}</div>
+                </div>
+                <button onclick="signOutFirebase()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">Log Out</button>
+              </div>
+            ` : `
+              <p class="text-xs text-slate-300">Sign in with your Google Account to connect Google Calendar and sync your workspace.</p>
+              <button onclick="signInWithGoogleFirebase()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg transition">🔐 Sign in with Google</button>
+            `}
+
+            <div class="pt-3 border-t border-white/10 space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Google OAuth Client ID (study-os-a5134)</label>
+                <input type="text" value="${escapeHtml(state.googleCalendar.clientId || DEFAULT_GOOGLE_CLIENT_ID)}" onchange="updateGoogleClientId(this.value)" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs font-mono text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Optional Firebase Web API Key (for multi-device Firestore sync)</label>
+                <input type="password" value="${escapeHtml(savedApiKey)}" onchange="saveFirebaseWebApiKey(this.value)" placeholder="Paste AIzaSy... from Firebase Project Settings" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs font-mono text-white" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Student Profile & Backup -->
+          <div class="glass rounded-2xl p-6 border border-white/10 space-y-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2"><span>👤</span> Student Profile & Data</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Student Name</label>
+                <input type="text" value="${escapeHtml(state.studentName)}" onchange="updateProfileField('studentName', this.value)" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Graduation Class</label>
+                <input type="text" value="${escapeHtml(state.targetGraduation)}" onchange="updateProfileField('targetGraduation', this.value)" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-white/10 flex flex-wrap gap-2.5">
+              <button onclick="exportJsonBackup()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white">⬇ Download JSON Backup</button>
+              <button onclick="exportHtmlPortfolio()" class="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-xs font-semibold text-cyan-200">🌐 Export HTML Brag Sheet</button>
+              <button onclick="resetToBlankWorkspace()" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs font-semibold text-rose-300 border border-rose-500/25">🧹 Clear & Start Blank</button>
+              <button onclick="openFeedbackModal()" class="px-4 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-200">🐛 Send Feedback</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function resetToBlankWorkspace() {
+      const keepName = (fbCurrentUser && fbCurrentUser.displayName) ? fbCurrentUser.displayName : 'Student';
+      state = createBlankWorkspaceForUser(keepName);
+      saveState();
+      renderActiveView();
+      showToast('Workspace cleared to a fresh blank slate!', 'success');
+    }
+
+    function updateProfileField(field, val) {
+      state[field] = val.trim() || state[field];
+      saveState();
+      renderSidebarAuthSlot();
+      showToast('Updated profile!', 'success');
+    }
+
+    function updateGoogleClientId(val) {
+      const cleaned = (val || '').trim() || DEFAULT_GOOGLE_CLIENT_ID;
+      state.googleCalendar.clientId = cleaned;
+      if ((val || '').trim()) {
+        localStorage.setItem(CUSTOM_CLIENT_ID_STORAGE, (val || '').trim());
+      } else {
+        localStorage.removeItem(CUSTOM_CLIENT_ID_STORAGE);
+      }
+      saveState();
+      showToast('Saved new Google OAuth Client ID! Ready to sign in.', 'success');
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `study-os-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Downloaded JSON workspace backup!', 'success');
+    }
+
+    // =========================================================================
+    // 10. MODAL & CRUD HELPERS
+    // =========================================================================
+    function deleteItem(collectionKey, id) {
+      if (!Array.isArray(state[collectionKey])) return;
+      state[collectionKey] = state[collectionKey].filter(x => x.id !== id);
+      saveState();
+      renderActiveView();
+      showToast('Item removed.', 'info');
+    }
+
+    function openModal(title, fieldsHtml, onSubmit) {
+      const modal = document.getElementById('item-modal');
+      const titleEl = document.getElementById('modal-title');
+      const form = document.getElementById('modal-form');
+      if (!modal || !form) return;
+      titleEl.textContent = title;
+      form.innerHTML = `
+        ${fieldsHtml}
+        <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg">Save</button>
+        </div>
+      `;
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        onSubmit(new FormData(form));
+        saveState();
+        closeModal();
+        renderActiveView();
+      };
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('item-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openAddTaskModal() {
+      const today = new Date().toISOString().slice(0, 10);
+      openModal('Add Task or Deadline', `
+        <input name="title" required placeholder="Task title (e.g., AP Calc Problem Set)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-2 gap-3">
+          <input name="course" placeholder="Course / Hub" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="due" type="date" value="${today}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        </div>
+        <select name="priority" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white">
+          <option value="High">High Priority</option>
+          <option value="Medium">Medium Priority</option>
+          <option value="Low">Low Priority</option>
+        </select>
+      `, (fd) => {
+        state.tasks.unshift({
+          id: 't_' + Date.now(),
+          title: fd.get('title'),
+          course: fd.get('course') || 'General',
+          hub: 'academic',
+          due: fd.get('due') || today,
+          priority: fd.get('priority') || 'Medium',
+          done: false
+        });
+        showToast('Task added!', 'success');
+      });
+    }
+
+    function openAddClassModal() {
+      openModal('Add Course', `
+        <input name="name" required placeholder="Course name (e.g., AP Chemistry)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-2 gap-3">
+          <input name="teacher" placeholder="Teacher" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="grade" placeholder="Current Grade (e.g., 95% (A))" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        </div>
+        <select name="weight" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white">
+          <option value="1.0">AP / IB (+1.0 GPA Boost)</option>
+          <option value="0.5">Honors (+0.5 GPA Boost)</option>
+          <option value="0">Standard (+0.0)</option>
+        </select>
+        <textarea name="notes" rows="2" placeholder="Key topics or syllabus notes..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white"></textarea>
+      `, (fd) => {
+        state.classes.push({
+          id: 'c_' + Date.now(),
+          name: fd.get('name'),
+          teacher: fd.get('teacher') || '',
+          grade: fd.get('grade') || '95% (A)',
+          credits: 1.0,
+          weight: parseFloat(fd.get('weight') || '0'),
+          notes: fd.get('notes') || ''
+        });
+        showToast('Course added & GPA recalculated!', 'success');
+      });
+    }
+
+    function openAddFlashcardModal() {
+      openModal('Add Flashcard', `
+        <input name="deck" required placeholder="Deck / Subject (e.g., AP Physics C)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <input name="front" required placeholder="Front (Term or Question)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <textarea name="back" required rows="3" placeholder="Back (Definition or Formula)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white"></textarea>
+      `, (fd) => {
+        state.flashcards.push({ id: 'f_' + Date.now(), deck: fd.get('deck'), front: fd.get('front'), back: fd.get('back'), mastered: false });
+        showToast('Flashcard saved!', 'success');
+      });
+    }
+
+    function openAddTestModal() {
+      openModal('Log Standardized or AP Score', `
+        <input name="name" required placeholder="Test Name (e.g., SAT Practice #6)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-3 gap-2">
+          <input name="category" placeholder="SAT / ACT / AP" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="score" required placeholder="Score" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="maxScore" placeholder="Max (1600)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        </div>
+        <input name="breakdown" placeholder="Section Breakdown" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <textarea name="notes" rows="2" placeholder="Takeaways & areas to review..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white"></textarea>
+      `, (fd) => {
+        state.tests.unshift({ id: 'ts_' + Date.now(), name: fd.get('name'), category: fd.get('category') || 'Exam', date: new Date().toISOString().slice(0, 10), score: fd.get('score'), maxScore: fd.get('maxScore') || '1600', breakdown: fd.get('breakdown') || '', notes: fd.get('notes') || '' });
+        showToast('Score logged!', 'success');
+      });
+    }
+
+    function openAddCollegeModal() {
+      openModal('Add Target University', `
+        <input name="name" required placeholder="University Name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-3 gap-2">
+          <select name="tier" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white">
+            <option value="Reach">Reach</option>
+            <option value="Target">Target</option>
+            <option value="Safety">Safety</option>
+          </select>
+          <input name="plan" placeholder="EA / ED / RD" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="deadline" type="date" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        </div>
+        <textarea name="notes" rows="2" placeholder="Supplement notes & major..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white"></textarea>
+      `, (fd) => {
+        state.colleges.push({ id: 'col_' + Date.now(), name: fd.get('name'), tier: fd.get('tier'), plan: fd.get('plan') || 'RD', deadline: fd.get('deadline') || 'TBD', status: 'In Progress', portalUrl: '', notes: fd.get('notes') || '' });
+        showToast('University added!', 'success');
+      });
+    }
+
+    function openAddEssayModal() {
+      openModal('New Essay Prompt', `
+        <input name="title" required placeholder="Essay Title" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-2 gap-3">
+          <input name="school" required placeholder="School(s)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="wordLimit" type="number" value="650" placeholder="Word Limit" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        </div>
+        <textarea name="prompt" rows="2" placeholder="Paste prompt here..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white"></textarea>
+      `, (fd) => {
+        const id = 'e_' + Date.now();
+        state.essays.push({ id, title: fd.get('title'), school: fd.get('school'), wordLimit: Number(fd.get('wordLimit')) || 650, prompt: fd.get('prompt') || '', draft: '' });
+        activeEssayId = id;
+        showToast('Essay workspace created!', 'success');
+      });
+    }
+
+    function openAddMakerModal() {
+      openModal('Add Engineering / Maker Project', `
+        <input name="title" required placeholder="Project Name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-2 gap-3">
+          <input name="status" placeholder="Status (e.g., Shipped)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="stack" placeholder="Tech / Hardware Stack" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        </div>
+        <textarea name="description" rows="3" placeholder="What did you build and what impact did it have?" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white"></textarea>
+      `, (fd) => {
+        state.makerProjects.unshift({ id: 'm_' + Date.now(), title: fd.get('title'), status: fd.get('status') || 'In Progress', stack: fd.get('stack') || '', description: fd.get('description') || '' });
+        showToast('Project added to Maker Vault!', 'success');
+      });
+    }
+
+    function openAddAwardModal() {
+      openModal('Add Honor or Award', `
+        <input name="title" required placeholder="Award Title" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-3 gap-2">
+          <input name="level" placeholder="National / State" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="year" value="2026" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="issuer" placeholder="Organization" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        </div>
+        <input name="notes" placeholder="Context or leadership note" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+      `, (fd) => {
+        state.awards.unshift({ id: 'aw_' + Date.now(), title: fd.get('title'), level: fd.get('level') || 'School', year: fd.get('year') || '2026', issuer: fd.get('issuer') || '', notes: fd.get('notes') || '' });
+        showToast('Honor added to Brag Sheet!', 'success');
+      });
+    }
+
+    function openAddScholarshipModal() {
+      openModal('Add Scholarship', `
+        <input name="title" required placeholder="Scholarship Name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-3 gap-2">
+          <input name="amount" type="number" required placeholder="Amount ($)" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="deadline" type="date" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <select name="status" class="px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white">
+            <option value="Drafting">Drafting</option>
+            <option value="Applied">Applied</option>
+            <option value="Awarded">Awarded</option>
+          </select>
+        </div>
+        <input name="proofNote" placeholder="Requirements or notes" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+      `, (fd) => {
+        state.scholarships.unshift({ id: 'sc_' + Date.now(), title: fd.get('title'), amount: Number(fd.get('amount')) || 0, deadline: fd.get('deadline') || 'TBD', status: fd.get('status'), proofNote: fd.get('proofNote') || '' });
+        showToast('Scholarship added!', 'success');
+      });
+    }
+
+    function openAddRecommenderModal() {
+      openModal('Add Recommender / Mentor', `
+        <input name="name" required placeholder="Teacher / Counselor Name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-2 gap-3">
+          <input name="role" placeholder="Subject / Role" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="due" type="date" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        </div>
+        <input name="notes" placeholder="Brag sheet highlights sent" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+      `, (fd) => {
+        state.recommenders.push({ id: 'r_' + Date.now(), name: fd.get('name'), role: fd.get('role') || 'Teacher', due: fd.get('due') || 'TBD', status: 'Confirmed', bragSheetSent: true, notes: fd.get('notes') || '' });
+        showToast('Recommender added!', 'success');
+      });
+    }
+
+    function openAddHabitModal() {
+      openModal('Add Daily Habit', `
+        <input name="name" required placeholder="Habit (e.g., Read 20 pages before sleep)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <select name="category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white">
+          <option value="Academic">Academic</option>
+          <option value="Wellness">Wellness</option>
+          <option value="College">College</option>
+        </select>
+      `, (fd) => {
+        state.habits.push({ id: 'h_' + Date.now(), name: fd.get('name'), category: fd.get('category'), streak: 1, completedToday: true });
+        showToast('Habit tracker added!', 'success');
+      });
+    }
+
+    function openAddActivityModal() {
+      openModal('Add Extracurricular Activity', `
+        <input name="name" required placeholder="Club, Sport, or Initiative" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <input name="role" required placeholder="Your Role / Leadership Title" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <div class="grid grid-cols-2 gap-3">
+          <input name="hoursPerWeek" type="number" value="4" placeholder="Hours / Week" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+          <input name="weeksPerYear" type="number" value="36" placeholder="Weeks / Year" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        </div>
+        <textarea name="impact" rows="2" placeholder="Quantified impact & accomplishments..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white"></textarea>
+      `, (fd) => {
+        state.activities.push({ id: 'a_' + Date.now(), name: fd.get('name'), role: fd.get('role'), hoursPerWeek: Number(fd.get('hoursPerWeek')) || 2, weeksPerYear: Number(fd.get('weeksPerYear')) || 30, impact: fd.get('impact') || '' });
+        showToast('Activity added!', 'success');
+      });
+    }
+
+    function openAddJournalModal() {
+      openModal('New Reflection & Mood Entry', `
+        <select name="mood" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white">
+          <option value="Energized ⚡">Energized ⚡</option>
+          <option value="Focused 🎯">Focused 🎯</option>
+          <option value="Calm 🌿">Calm 🌿</option>
+          <option value="Stretched 🌊">Stretched 🌊</option>
+        </select>
+        <input name="win" required placeholder="Today's biggest win..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white" />
+        <textarea name="gratitude" rows="2" placeholder="Something you're grateful for..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white"></textarea>
+      `, (fd) => {
+        state.journal.unshift({ id: 'j_' + Date.now(), date: new Date().toISOString().slice(0, 10), mood: fd.get('mood'), win: fd.get('win'), gratitude: fd.get('gratitude') || '' });
+        showToast('Reflection logged!', 'success');
+      });
+    }
+
+    // Command Palette
+    const COMMAND_ITEMS = [
+      { label: '⚡ Command Overview', action: () => switchTab('overview') },
+      { label: '📚 Classes & GPA Calculator', action: () => switchTab('classes') },
+      { label: '✅ Tasks & Deadlines', action: () => switchTab('tasks') },
+      { label: '🧠 Spaced Flashcards', action: () => switchTab('flashcards') },
+      { label: '🎯 Standardized Tests', action: () => switchTab('tests') },
+      { label: '🎓 College Tracker', action: () => switchTab('colleges') },
+      { label: '✍️ Essay & Prompt Studio', action: () => switchTab('essays') },
+      { label: '🛠️ Projects & Maker Vault', action: () => switchTab('maker') },
+      { label: '🎖️ Awards & Brag Sheet', action: () => switchTab('awards') },
+      { label: '💰 Scholarships Tracker', action: () => switchTab('scholarships') },
+      { label: '📅 Google Calendar Sync', action: () => switchTab('calendar') },
+      { label: '🔥 Daily Habits & Streaks', action: () => switchTab('habits') },
+      { label: '🌐 Export HTML Portfolio & Brag Sheet', action: () => exportHtmlPortfolio() },
+      { label: '☀️ Toggle Light / Dark Theme', action: () => toggleColorTheme() }
+    ];
+
+    function openCommandPalette() {
+      const modal = document.getElementById('cmd-modal');
+      const input = document.getElementById('cmd-input');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      input.value = '';
+      renderCommandResults('');
+      setTimeout(() => input.focus(), 30);
+    }
+
+    function closeCommandPalette() {
+      const modal = document.getElementById('cmd-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderCommandResults(q) {
+      const query = q.toLowerCase().trim();
+      const matches = COMMAND_ITEMS.filter(item => item.label.toLowerCase().includes(query));
+      const box = document.getElementById('cmd-results');
+      box.innerHTML = matches.map((item, idx) => `
+        <button data-cmd-idx="${idx}" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-white/10 text-sm text-slate-200 flex items-center justify-between transition">
+          <span>${escapeHtml(item.label)}</span>
+          <span class="text-xs font-mono text-slate-500">↵</span>
+        </button>
+      `).join('');
+      box.querySelectorAll('button').forEach((btn, idx) => {
+        btn.onclick = () => {
+          closeCommandPalette();
+          matches[idx].action();
+        };
+      });
+    }
+
+    // Mobile Sidebar Helpers
+    function openMobileSidebar() {
+      document.getElementById('sidebar')?.classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop')?.classList.remove('hidden');
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('sidebar')?.classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 11. BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyColorTheme(localStorage.getItem(THEME_STORAGE_KEY) || 'dark');
+      startLiveClocks();
+      updateSidebarBadges();
+      renderSidebarAuthSlot();
+      switchTab(state.activeTab || 'overview');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('mobile-menu-btn')?.addEventListener('click', openMobileSidebar);
+      document.getElementById('close-sidebar-btn')?.addEventListener('click', closeMobileSidebar);
+      document.getElementById('sidebar-backdrop')?.addEventListener('click', closeMobileSidebar);
+
+      document.getElementById('top-pomo-toggle')?.addEventListener('click', togglePomodoro);
+      document.getElementById('quick-add-btn')?.addEventListener('click', openAddTaskModal);
+      document.getElementById('open-cmd-btn')?.addEventListener('click', openCommandPalette);
+      document.getElementById('close-cmd-btn')?.addEventListener('click', closeCommandPalette);
+      document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
+      document.getElementById('cmd-input')?.addEventListener('input', (e) => renderCommandResults(e.target.value));
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openCommandPalette();
+        } else if (e.altKey && e.key.toLowerCase() === 'l') {
+          e.preventDefault();
+          toggleColorTheme();
+        } else if (e.key === 'Escape') {
+          closeCommandPalette();
+          closeModal();
+          closeTourModal();
+          closeFeedbackModal();
+        }
+      });
+
+      if (window.FirebaseSDK) {
+        window.initFirebaseEngine();
+      }
+    });
+  </script>
+</body>
+</html>
